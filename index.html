@@ -1,0 +1,2301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fat To Fit — Gym Management System</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800;900&family=Barlow:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">FF</div>
+    <div class="login-title">Fat To<span>Fit</span></div>
+    <div class="login-sub">Gym Management System</div>
+    <div class="login-error" id="loginError">❌ Username ya Password galat hai!</div>
+    <div><label class="login-label">Username</label><input class="login-input" type="text" id="loginUser" placeholder="admin" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <div><label class="login-label">Password</label><input class="login-input" type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="login-btn" id="loginBtn" onclick="doLogin()">🔐 LOGIN KAR</button>
+    <div class="login-footer">Fat To Fit Gym Management System v4.0 — Firebase</div>
+  </div>
+</div>
+
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<div class="sidebar" id="sidebar" style="display:none;">
+  <div class="sb-logo">FF</div>
+  <button class="sb-item active" onclick="showPage('dashboard',this)"><span class="sb-icon">📊</span><span class="sb-label">Dashboard</span></button>
+  <button class="sb-item" onclick="showPage('members',this)"><span class="sb-icon">👥</span><span class="sb-label">Members</span><span class="sb-badge" id="expBadge">0</span></button>
+  <button class="sb-item" onclick="showPage('attendance',this)"><span class="sb-icon">📲</span><span class="sb-label">Attendance / QR</span></button>
+  <button class="sb-item" onclick="showPage('expiry',this)"><span class="sb-icon">⚠️</span><span class="sb-label">Expiry Alerts</span><span class="sb-badge" id="expiryBadge">0</span></button>
+  <div class="sb-sep"></div>
+  <button class="sb-item" onclick="showPage('trainers',this)"><span class="sb-icon">🏋️</span><span class="sb-label">Trainers</span></button>
+  <button class="sb-item" onclick="showPage('plans',this)"><span class="sb-icon">💳</span><span class="sb-label">Plans &amp; Pricing</span></button>
+  <button class="sb-item" onclick="showPage('equipment',this)"><span class="sb-icon">⚙️</span><span class="sb-label">Equipment</span></button>
+  <div class="sb-sep"></div>
+  <button class="sb-item" onclick="showPage('diet',this)"><span class="sb-icon">🥗</span><span class="sb-label">Diet Plans</span></button>
+  <button class="sb-item" onclick="showPage('workout',this)"><span class="sb-icon">🔥</span><span class="sb-label">Workout Plans</span></button>
+  <div class="sb-sep"></div>
+  <button class="sb-item" onclick="showPage('revenue',this)"><span class="sb-icon">💰</span><span class="sb-label">Revenue</span></button>
+  <button class="sb-item" onclick="showPage('expenses',this)"><span class="sb-icon">📉</span><span class="sb-label">Expenses</span></button>
+  <button class="sb-item" onclick="showPage('reports',this)"><span class="sb-icon">📈</span><span class="sb-label">Reports</span></button>
+  <div class="sb-sep"></div>
+  <button class="sb-item" onclick="showPage('refunds',this)"><span class="sb-icon">💸</span><span class="sb-label">Refunds</span></button>
+  <button class="sb-item" onclick="showPage('feedback',this)"><span class="sb-icon">⭐</span><span class="sb-label">Reviews</span><span class="sb-badge" id="reviewAlertBadge" style="display:none;">!</span></button>
+  <div class="sb-sep"></div>
+  <button class="sb-item" onclick="showPage('settings',this)"><span class="sb-icon">⚙️</span><span class="sb-label">Settings</span></button>
+</div>
+
+<div class="main" id="mainApp" style="display:none;">
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="menu-toggle" id="menuToggle" onclick="toggleSidebar()" aria-label="Menu">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div>
+        <div class="gym-name" id="gymNameDisplay">FAT TO<span>FIT</span> GYM</div>
+        <div class="page-tag" id="pageTag">Dashboard Overview</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="live-pill"><div class="live-dot"></div>LIVE</div>
+      <div class="clock" id="clock">--:--</div>
+      <button class="btn btn-lime btn-sm" onclick="openModal('addMember')">+ Add Member</button>
+      <button class="btn-logout btn-sm" onclick="doLogout()">🚪 Logout</button>
+    </div>
+  </div>
+  <div class="content">
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="stats-grid" id="dashStats"></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-head"><div class="card-title">⚠ Fee Expiry Alerts</div><button class="btn btn-sm btn-orange" onclick="showPage('expiry',document.querySelector('[onclick*=expiry]'))">View All →</button></div><div class="card-body" id="dashExpiry"></div></div>
+    <div class="card"><div class="card-head"><div class="card-title">📲 Today's Check-ins</div><span class="badge b-lime" id="todayCount">0</span></div><div class="card-body" id="dashAttendance"></div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-head"><div class="card-title">💰 Revenue — This Month</div></div><div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;">
+        <div style="text-align:center;background:var(--panel);border-radius:9px;padding:12px;border:1px solid var(--border);"><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.5rem;font-weight:900;color:#5a8800;" id="monthRevDisp">0</div><div style="font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:3px;">Collected</div></div>
+        <div style="text-align:center;background:var(--panel);border-radius:9px;padding:12px;border:1px solid var(--border);"><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.5rem;font-weight:900;color:var(--red);" id="pendRevDisp">0</div><div style="font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:3px;">Expenses</div></div>
+        <div style="text-align:center;background:var(--panel);border-radius:9px;padding:12px;border:1px solid var(--border);"><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.5rem;font-weight:900;color:var(--gold);" id="newMembDisp">0</div><div style="font-size:.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:3px;">New Members</div></div>
+      </div>
+      <div class="rev-chart" id="revChart"></div>
+    </div></div>
+    <div class="card"><div class="card-head"><div class="card-title">📊 Revenue Overview</div></div><div class="card-body" id="dashRevOverview"></div></div>
+  </div>
+</div>
+
+<!-- MEMBERS -->
+<div class="page" id="page-members">
+  <div style="display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+    <input class="form-input" style="flex:1;min-width:180px;" placeholder="🔍 Search member..." id="memberSearch" oninput="renderMembersTable()">
+    <select class="form-input" id="memberFilter" onchange="renderMembersTable()" style="width:auto;padding:9px 12px;"><option value="all">All Status</option><option value="active">Active</option><option value="expiring">Expiring Soon</option><option value="expired">Expired</option><option value="frozen">❄️ Frozen</option></select>
+    <button class="btn btn-lime btn-sm" onclick="exportMembersCSV()">📥 Export</button>
+  </div>
+  <div class="card"><div class="card-head"><div class="card-title" id="memberTableTitle">All Members</div></div><div class="tbl-wrap" id="memberTableBody"></div></div>
+</div>
+
+<!-- ATTENDANCE -->
+<div class="page" id="page-attendance">
+  <div class="grid-2">
+    <div>
+      <div class="card"><div class="card-head"><div class="card-title">📲 QR Check-in Scanner</div></div><div class="card-body">
+        <div class="scan-area" onclick="simulateScan()"><div class="scan-icon">📱</div><div class="scan-label">SCAN QR CODE</div><div class="scan-sub">Click to simulate member check-in</div></div>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);"><div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;">Manual Check-in</div><div style="display:flex;gap:8px;"><select class="form-input" id="manualCheckinSelect" style="flex:1;"></select><button class="btn btn-lime btn-sm" onclick="manualCheckin()">Check In</button></div></div>
+      </div></div>
+      <div class="card" id="scanResultCard" style="display:none;"><div class="card-body" style="text-align:center;padding:20px;"><div style="font-size:2rem;margin-bottom:8px;" id="scanResultIcon">✅</div><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.3rem;font-weight:900;color:var(--text);" id="scanResultName"></div><div style="font-size:.8rem;color:var(--muted);margin-top:4px;" id="scanResultDetail"></div></div></div>
+    </div>
+    <div class="card"><div class="card-head"><div class="card-title">📅 Today's Attendance</div><span class="badge b-lime" id="attCount">0</span></div><div class="card-body" style="max-height:400px;overflow-y:auto;" id="todayAttendance"></div></div>
+  </div>
+  <div class="card"><div class="card-head"><div class="card-title">📊 Weekly Attendance Trend</div></div><div class="card-body" id="weeklyAttTrend"></div></div>
+</div>
+
+<!-- EXPIRY -->
+<div class="page" id="page-expiry">
+  <div class="tabs">
+    <button class="tab active" onclick="filterExpiry('today',this)">🔴 Expired Today</button>
+    <button class="tab" onclick="filterExpiry('3days',this)">🟠 In 3 Days</button>
+    <button class="tab" onclick="filterExpiry('week',this)">🟡 This Week</button>
+    <button class="tab" onclick="filterExpiry('all',this)">All Expiring</button>
+  </div>
+  <div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">
+    <button class="btn btn-sm btn-lime" onclick="sendBulkWA()">📲 Send WhatsApp to All</button>
+    <button class="btn btn-sm" onclick="renderExpiryPage()">🔄 Refresh</button>
+  </div>
+  <div id="expiryList"></div>
+</div>
+
+<!-- TRAINERS -->
+<div class="page" id="page-trainers">
+  <div style="display:flex;justify-content:flex-end;margin-bottom:14px;"><button class="btn btn-lime btn-sm" onclick="openModal('addTrainer')">+ Add Trainer</button></div>
+  <div class="grid-3" id="trainersGrid"></div>
+  <div class="card"><div class="card-head"><div class="card-title">Trainer Schedule — This Week</div></div><div class="tbl-wrap"><table><thead><tr><th>Trainer</th><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th></tr></thead><tbody id="trainerSchedule"></tbody></table></div></div>
+</div>
+
+<!-- PLANS -->
+<div class="page" id="page-plans">
+  <div style="display:flex;justify-content:flex-end;margin-bottom:14px;"><button class="btn btn-lime btn-sm" onclick="openModal('addPlan')">+ Add Plan</button></div>
+  <div class="grid-3" id="plansGrid"></div>
+  <div class="card"><div class="card-head"><div class="card-title">Plan Performance</div></div><div class="tbl-wrap" id="planPerformance"></div></div>
+</div>
+
+<!-- EQUIPMENT -->
+<div class="page" id="page-equipment">
+  <div style="display:flex;justify-content:flex-end;margin-bottom:14px;"><button class="btn btn-lime btn-sm" onclick="openModal('addEquip')">+ Add Equipment</button></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-head"><div class="card-title">⚙ Equipment Status</div></div><div class="card-body" id="equipList"></div></div>
+    <div class="card"><div class="card-head"><div class="card-title">🔧 Maintenance Schedule</div></div><div class="card-body" id="maintSchedule"></div></div>
+  </div>
+</div>
+
+<!-- DIET -->
+<div class="page" id="page-diet">
+  <div class="tabs">
+    <button class="tab active" onclick="switchDietTab('bulking',this)">💪 Bulking</button>
+    <button class="tab" onclick="switchDietTab('cutting',this)">🔥 Cutting / Fat Loss</button>
+    <button class="tab" onclick="switchDietTab('maintenance',this)">⚖ Maintenance</button>
+    <button class="tab" onclick="switchDietTab('vegetarian',this)">🥗 Vegetarian</button>
+  </div>
+  <div class="grid-2" id="dietContent"></div>
+</div>
+
+<!-- WORKOUT -->
+<div class="page" id="page-workout">
+  <div class="tabs">
+    <button class="tab active" onclick="switchWorkoutTab('beginner',this)">🟢 Beginner</button>
+    <button class="tab" onclick="switchWorkoutTab('intermediate',this)">🟡 Intermediate</button>
+    <button class="tab" onclick="switchWorkoutTab('advanced',this)">🔴 Advanced</button>
+    <button class="tab" onclick="switchWorkoutTab('cardio',this)">❤ Cardio</button>
+  </div>
+  <div id="workoutContent"></div>
+</div>
+
+<!-- REVENUE -->
+<div class="page" id="page-revenue">
+  <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px;" id="revStats"></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-head"><div class="card-title">💳 Recent Payments</div><button class="btn btn-sm btn-lime" onclick="openModal('addPayment')">+ Record</button></div><div class="tbl-wrap" id="paymentsTable"></div></div>
+    <div class="card"><div class="card-head"><div class="card-title">📊 Revenue Breakdown</div></div><div class="card-body" id="revByPlan"></div></div>
+  </div>
+</div>
+
+<!-- EXPENSES -->
+<div class="page" id="page-expenses">
+  <div style="display:flex;justify-content:flex-end;margin-bottom:14px;"><button class="btn btn-lime btn-sm" onclick="openModal('addExpense')">+ Add Expense</button></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-head"><div class="card-title">📉 Expense Log</div></div><div class="tbl-wrap" id="expenseTable"></div></div>
+    <div class="card"><div class="card-head"><div class="card-title">Expense Breakdown</div></div><div class="card-body" id="expBreakdown"></div></div>
+  </div>
+</div>
+
+<!-- REPORTS -->
+<div class="page" id="page-reports">
+  <div class="card" style="margin-bottom:16px;"><div class="card-body" style="padding:14px 18px;">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;">
+      <div class="form-group" style="flex:1;min-width:140px;"><label class="form-label">📅 Shuru ki Tarikh</label><input class="form-input" type="date" id="rep-from"></div>
+      <div class="form-group" style="flex:1;min-width:140px;"><label class="form-label">📅 Khatam ki Tarikh</label><input class="form-input" type="date" id="rep-to"></div>
+      <div class="form-group" style="flex:1;min-width:140px;"><label class="form-label">⚡ Quick Select</label>
+        <select class="form-input" id="rep-quick" onchange="applyQuickDate(this.value)"><option value="">-- Quick --</option><option value="today">Aaj</option><option value="week">Is Hafta</option><option value="month">Is Mahina</option><option value="last_month">Pichla Mahina</option><option value="3months">Pichle 3 Mahine</option><option value="6months">Pichle 6 Mahine</option><option value="year">Is Saal</option><option value="all">Sab Record</option></select>
+      </div>
+      <div><button class="btn btn-lime btn-sm" onclick="renderReports()" style="margin-top:4px;">🔍 Report Nikaalein</button></div>
+      <div><button class="btn btn-sm" onclick="exportReport()" style="margin-top:4px;">📥 Export CSV</button></div>
+    </div>
+    <div style="margin-top:10px;padding:8px 12px;background:rgba(136,204,0,.08);border-radius:8px;border:1px solid rgba(136,204,0,.2);"><span style="font-size:.78rem;font-weight:700;color:#5a8800;" id="reportPeriodLabel">📊 Koi period select karein</span></div>
+  </div></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-head"><div class="card-title">📈 Summary</div></div><div class="card-body" id="reportSummary"><div style="text-align:center;padding:20px;color:var(--muted);">Date select karke Report Nikaalein</div></div></div>
+    <div class="card"><div class="card-head"><div class="card-title">🏆 Top Performers</div></div><div class="card-body" id="topPerformers"><div style="text-align:center;padding:20px;color:var(--muted);">—</div></div></div>
+  </div>
+</div>
+
+<!-- REFUNDS -->
+<div class="page" id="page-refunds">
+  <div class="stats-grid" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px;" id="refundStats"></div>
+  <div class="card" style="margin-bottom:16px;"><div class="card-head"><div class="card-title">💸 Refund Process Karein</div></div><div class="card-body">
+    <div style="background:rgba(255,107,0,.06);border:1px solid rgba(255,107,0,.2);border-radius:10px;padding:12px;margin-bottom:16px;font-size:.82rem;color:#c05000;">⚠️ Jitne din membership use ki, uske proportional paise kat jayenge. Baaki refund hoga aur total revenue se minus ho jayega.</div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Member Select Karein *</label><select class="form-input" id="ref-member" onchange="calcRefund()"><option value="">-- Member --</option></select></div>
+      <div class="form-group"><label class="form-label">Refund Ki Wajah</label><select class="form-input" id="ref-reason"><option>Medical Issue</option><option>Relocation</option><option>Financial Issue</option><option>Dissatisfied</option><option>Other</option></select></div>
+    </div>
+    <div id="refundPreview" style="display:none;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;">
+      <div style="font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:12px;">📊 Refund Calculation</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="background:var(--card);border-radius:8px;padding:10px;border:1px solid var(--border);"><div style="font-size:.6rem;color:var(--muted);margin-bottom:3px;">Original Fee</div><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.4rem;font-weight:900;color:#5a8800;" id="ref-origFee">Rs 0</div></div>
+        <div style="background:var(--card);border-radius:8px;padding:10px;border:1px solid var(--border);"><div style="font-size:.6rem;color:var(--muted);margin-bottom:3px;">Days Used</div><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.4rem;font-weight:900;color:var(--orange);" id="ref-daysUsed">0 days</div></div>
+        <div style="background:var(--card);border-radius:8px;padding:10px;border:1px solid var(--border);"><div style="font-size:.6rem;color:var(--muted);margin-bottom:3px;">Amount Deducted</div><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.4rem;font-weight:900;color:var(--red);" id="ref-deducted">Rs 0</div></div>
+        <div style="background:rgba(136,204,0,.08);border-radius:8px;padding:10px;border:2px solid rgba(136,204,0,.3);"><div style="font-size:.6rem;color:var(--muted);margin-bottom:3px;">💰 Refund Amount</div><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.4rem;font-weight:900;color:#5a8800;" id="ref-refundAmt">Rs 0</div></div>
+      </div>
+      <div style="margin-top:10px;font-size:.78rem;color:var(--muted);" id="ref-planDetails"></div>
+    </div>
+    <div id="refundZeroMsg" style="display:none;background:rgba(255,59,59,.06);border:1px solid rgba(255,59,59,.2);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:.82rem;color:var(--red);">❌ Membership puri use ho chuki hai — refund nahi diya ja sakta.</div>
+    <button class="btn btn-red" id="processRefundBtn" style="width:100%;padding:12px;font-size:.9rem;opacity:.5;cursor:not-allowed;" onclick="processRefund()" disabled>💸 Refund Process Karein</button>
+  </div></div>
+  <div class="card"><div class="card-head"><div class="card-title">📋 Refund Log</div><span class="badge b-red" id="refundCount">0 Refunds</span></div><div class="tbl-wrap" id="refundLogTable"></div></div>
+</div>
+
+<!-- REVIEWS -->
+<div class="page" id="page-feedback">
+  <div id="urgentAlertBox" style="display:none;background:rgba(255,59,59,.1);border:2px solid var(--red);border-radius:12px;padding:16px 20px;margin-bottom:16px;">
+    <div style="display:flex;align-items:center;gap:12px;"><div style="font-size:2rem;">🚨</div><div style="flex:1;"><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.1rem;font-weight:900;color:var(--red);letter-spacing:1px;">URGENT — LOW RATING ALERT</div><div style="font-size:.82rem;color:var(--muted);margin-top:2px;" id="urgentAlertMsg">Kuch members ne low rating di hai!</div></div></div>
+  </div>
+  <div class="grid-2" style="margin-bottom:16px;">
+    <div class="card"><div class="card-head"><div class="card-title">⭐ Review Stats</div></div><div class="card-body" id="reviewStats"></div></div>
+    <div class="card"><div class="card-head"><div class="card-title">📲 Weekly Check-in Message</div></div><div class="card-body">
+      <div style="background:rgba(37,211,102,.06);border:1px solid rgba(37,211,102,.25);border-radius:10px;padding:10px;margin-bottom:12px;font-size:.8rem;color:#128C7E;">💡 Settings mein template change karein — wohi message jayega!</div>
+      <!-- Smart member search widget -->
+      <div class="form-group" style="margin-bottom:10px;position:relative;">
+        <label class="form-label">Member Search Karein</label>
+        <input class="form-input" id="wa-member-search" placeholder="🔍 Naam likhen..." autocomplete="off"
+          oninput="filterWaMemberSearch()" onfocus="showWaDropdown()" style="padding-right:32px;">
+        <span id="wa-member-clear" onclick="clearWaMemberSearch()" style="display:none;position:absolute;right:10px;top:32px;cursor:pointer;color:var(--muted);font-size:1rem;line-height:1;">✕</span>
+        <div id="wa-member-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--card);border:1px solid var(--border2);border-radius:10px;box-shadow:var(--shadow-lg);z-index:300;max-height:200px;overflow-y:auto;margin-top:2px;"></div>
+      </div>
+      <!-- Selected member pill -->
+      <div id="wa-member-selected" style="display:none;background:rgba(136,204,0,.08);border:1px solid rgba(136,204,0,.25);border-radius:9px;padding:10px 12px;margin-bottom:10px;display:none;align-items:center;gap:10px;">
+        <div id="wa-sel-av" style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:.75rem;color:#000;flex-shrink:0;"></div>
+        <div style="flex:1;min-width:0;"><div id="wa-sel-name" style="font-weight:700;font-size:.88rem;color:var(--text);"></div><div id="wa-sel-phone" style="font-size:.7rem;color:var(--muted);"></div></div>
+        <button onclick="clearWaMemberSearch()" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:.8rem;padding:2px 6px;">✕</button>
+      </div>
+      <input type="hidden" id="wa-review-member">
+      <button class="btn btn-lime" style="width:100%;margin-bottom:8px;" onclick="sendWeeklyCheckin()">📲 Selected Member Ko Bhejein</button>
+      <button class="btn btn-sm" style="width:100%;" onclick="sendBulkCheckin()">📲 Saare Active Members Ko Bhejein</button>
+    </div></div>
+  </div>
+  <div class="card" style="margin-bottom:16px;"><div class="card-head"><div class="card-title">✍️ Admin Review Add Kare</div></div><div class="card-body">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;">
+      <div class="form-group" style="flex:1;min-width:160px;"><label class="form-label">Member</label><select class="form-input" id="rev-member"></select></div>
+      <div class="form-group" style="flex:1;min-width:160px;"><label class="form-label">Category</label><select class="form-input" id="rev-category"><option>Overall Experience</option><option>Gym Environment</option><option>Trainer Quality</option><option>Equipment</option><option>Management</option></select></div>
+      <div class="form-group" style="flex:2;min-width:200px;"><label class="form-label">Review Text</label><input class="form-input" id="rev-text" placeholder="Member ka feedback..."></div>
+      <div>
+        <label class="form-label">Rating</label>
+        <div id="starSelector" style="display:flex;gap:4px;cursor:pointer;">
+          <span onclick="selectStar(1)" id="star-1" style="font-size:1.6rem;opacity:.3;transition:all .15s;user-select:none;">⭐</span>
+          <span onclick="selectStar(2)" id="star-2" style="font-size:1.6rem;opacity:.3;transition:all .15s;user-select:none;">⭐</span>
+          <span onclick="selectStar(3)" id="star-3" style="font-size:1.6rem;opacity:.3;transition:all .15s;user-select:none;">⭐</span>
+          <span onclick="selectStar(4)" id="star-4" style="font-size:1.6rem;opacity:.3;transition:all .15s;user-select:none;">⭐</span>
+          <span onclick="selectStar(5)" id="star-5" style="font-size:1.6rem;opacity:.3;transition:all .15s;user-select:none;">⭐</span>
+        </div>
+        <input type="hidden" id="rev-rating" value="0">
+      </div>
+      <div><label class="form-label">&nbsp;</label><button class="btn btn-lime" onclick="submitReview()">✅ Add Review</button></div>
+    </div>
+  </div></div>
+  <div class="card" style="margin-bottom:16px;"><div class="card-head"><div class="card-title">📋 Saare Reviews</div><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-lime" id="rfilt-all" onclick="filterReviews('all',this)">All</button><button class="btn btn-sm" id="rfilt-urgent" onclick="filterReviews('urgent',this)">🚨 Low Rating</button></div></div><div class="card-body" id="reviewsList"></div></div>
+  <div class="card"><div class="card-head"><div class="card-title">🌟 4-5 Star Reviews (Public Preview)</div><span class="badge b-lime">Positive reviews</span></div><div class="card-body" id="publicReviews" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;"></div></div>
+</div>
+
+<!-- SETTINGS -->
+<div class="page" id="page-settings">
+  <div class="grid-2">
+    <div class="card"><div class="card-head"><div class="card-title">🏋 Gym Information</div></div><div class="card-body">
+      <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Gym Name</label><input class="form-input" id="set-gymName" placeholder="Fat To Fit Gym"></div>
+      <div class="form-group" style="margin-bottom:12px;"><label class="form-label">WhatsApp Number</label><input class="form-input" id="set-waNum" placeholder="+92 300 0000000"></div>
+      <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Address</label><input class="form-input" id="set-address" placeholder="Gym address"></div>
+      <div class="form-row"><div class="form-group"><label class="form-label">Opening Time</label><input class="form-input" type="time" id="set-open" value="06:00"></div><div class="form-group"><label class="form-label">Closing Time</label><input class="form-input" type="time" id="set-close" value="22:00"></div></div>
+      <button class="btn btn-lime" onclick="saveSettings()">💾 Save Settings</button>
+    </div></div>
+    <div class="card"><div class="card-head"><div class="card-title">🔐 Login Credentials Change</div></div><div class="card-body">
+      <div style="background:rgba(255,107,0,.06);border:1px solid rgba(255,107,0,.2);border-radius:10px;padding:12px;margin-bottom:16px;font-size:.8rem;color:#c05000;">⚠️ Change karne ke baad naye credentials se login karna hoga.</div>
+      <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Current Password</label><input class="form-input" type="password" id="set-currentPass" placeholder="Purana password"></div>
+      <div class="form-group" style="margin-bottom:12px;"><label class="form-label">New Username</label><input class="form-input" type="text" id="set-newUser" placeholder="Naya username"></div>
+      <div class="form-group" style="margin-bottom:12px;"><label class="form-label">New Password</label><input class="form-input" type="password" id="set-newPass" placeholder="Naya password (min 4)"></div>
+      <div class="form-group" style="margin-bottom:16px;"><label class="form-label">Confirm Password</label><input class="form-input" type="password" id="set-confirmPass" placeholder="Dobara likhein"></div>
+      <button class="btn btn-lime" onclick="saveCredentials()">🔐 Credentials Update Karein</button>
+    </div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">📲 WhatsApp Message Templates</div>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="badge b-blue" style="font-size:.65rem;">Variables: {name} {gym} {date} {plan}</span>
+        <button class="btn btn-lime btn-sm" onclick="saveTemplates()">💾 Save All Templates</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div style="background:rgba(59,130,246,.06);border:1px solid rgba(59,130,246,.2);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:.78rem;color:#1d4ed8;">
+        💡 <b>{name}</b> = Member ka naam &nbsp;|&nbsp; <b>{gym}</b> = Gym ka naam &nbsp;|&nbsp; <b>{date}</b> = Expiry date &nbsp;|&nbsp; <b>{plan}</b> = Plan ka naam — Ye automatically replace ho jaate hain!
+      </div>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label class="form-label">🎉 Welcome Message (Naye Member ko)</label>
+          <textarea class="form-input" rows="7" id="tmpl-welcome">Welcome to Fat to Fit Bootcamp Family 💪🔥
+We are starting your Fat to Fit transformation.
+Your package is active till {date}.
+If you have any issue with diet, workout, or anything else, feel free to message me anytime on WhatsApp. You'll get a reply within 24 hours.
+I'm your Coach Bilal from Kamoka Fitness</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">📅 Weekly Check-in Message (Reviews Page)</label>
+          <textarea class="form-input" rows="7" id="tmpl-weekly">Assalamualaikum
+FAT-TO-FIT Bootcamp Family.
+It's your weekly check-in time 🔥 Please update me on these 3 points:
+1️⃣ How is your workout going? Are you enjoying your exercise? 💪
+2️⃣ How is your diet going? Are you 100% following your diet plan? 🥗
+3️⃣ How much weight loss have you achieved?
+Your response is very important for your transformation journey 🚀 Kindly send your update on WhatsApp as soon as possible 👍
+Coach
+Bilal Kamoka Fitness</textarea>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">⚠️ Expiry Reminder (Membership khatam hone par)</label>
+          <textarea class="form-input" rows="7" id="tmpl-expiry">Assalamualaikum
+Your FAT-TO-FIT Bootcamp package is about to end!
+Kindly share your final review:
+✔️ Your overall experience
+✔️ Your results and weight loss journey
+✔️ Any feedback or improvement suggestions
+And if you want to continue your transformation, you can also renew your package to keep getting better results 🚀
+Your progress matters a lot to us 💯
+Coach Bilal KAMOKA FITNESS</textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">💰 Fee Reminder (Payment pending)</label>
+          <textarea class="form-input" rows="7" id="tmpl-fee">Assalamualaikum {name}! 👋
+{gym} management yad dila raha hai — is mahine ki fee pending hai.
+Plan: {plan}
+Please jama karwa dein. Shukriya!
+Coach Bilal KAMOKA FITNESS</textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+  </div>
+</div>
+
+<!-- MEMBER PANEL -->
+<div class="member-panel" id="memberPanel">
+  <button class="mp-close" onclick="closePanel()">✕</button>
+  <div class="mp-header"><div class="mp-av" id="mp-av"></div><div class="mp-name" id="mp-name"></div><div style="font-size:.78rem;color:var(--muted);margin-bottom:10px;" id="mp-id"></div><div id="mp-status"></div></div>
+  <div class="mp-body"><div id="mp-qr" style="text-align:center;margin-bottom:16px;"></div><div id="mp-fields"></div><div style="margin-top:14px;display:flex;flex-direction:column;gap:8px;" id="mp-actions"></div></div>
+</div>
+
+<!-- QR MODAL -->
+<div class="qr-modal" id="qrModal" onclick="closeQR()">
+  <div class="qr-box" onclick="event.stopPropagation()">
+    <div class="qr-code-display" id="qrDisplay"></div>
+    <div class="qr-name" id="qrName"></div><div class="qr-id" id="qrId"></div>
+    <div style="font-size:.78rem;color:var(--muted);margin-bottom:16px;" id="qrExpiry"></div>
+    <button class="btn btn-lime" onclick="closeQR()">Close</button>
+    <button class="btn btn-sm" onclick="printQR()" style="margin-left:8px;">🖨 Print</button>
+  </div>
+</div>
+
+<!-- CONFIRM DELETE -->
+<div class="confirm-modal" id="confirmModal">
+  <div class="confirm-box">
+    <div class="confirm-icon">🗑️</div><div class="confirm-title">Member Delete Karein?</div>
+    <div class="confirm-msg" id="confirmMsg">Kya aap wakai delete karna chahte hain?</div>
+    <div class="confirm-btns"><button class="btn" onclick="closeConfirm()">Cancel</button><button class="btn btn-red" id="confirmDeleteBtn">Haan, Delete Karein</button></div>
+  </div>
+</div>
+
+<!-- MODALS -->
+<!-- ═══════════════════════════════════════════════════════════
+     ADD MEMBER MODAL — v4.0
+     Plan dropdown REMOVED. Admin manually enters:
+       • Fee Amount
+       • Payment Method
+       • Start Date (membership start)
+       • End Date (membership expiry)
+     Fee is auto-recorded into Revenue on member add.
+════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-addMember"><div class="modal">
+  <div class="modal-head"><div class="modal-title">➕ Add New Member</div><button class="modal-close" onclick="closeModal('addMember')">✕</button></div>
+
+  <!-- Personal Info -->
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Full Name *</label><input class="form-input" id="am-name" placeholder="Ahmad Ali"></div>
+    <div class="form-group"><label class="form-label">Phone (WhatsApp) *</label><input class="form-input" id="am-phone" placeholder="+92 300 0000000"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Age</label><input class="form-input" id="am-age" placeholder="25" type="number"></div>
+    <div class="form-group"><label class="form-label">Gender</label><select class="form-input" id="am-gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Weight (kg)</label><input class="form-input" id="am-weight" placeholder="70" type="number"></div>
+    <div class="form-group"><label class="form-label">Height (cm)</label><input class="form-input" id="am-height" placeholder="175" type="number"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Goal</label><select class="form-input" id="am-goal"><option>Weight Loss</option><option>Muscle Gain</option><option>Fitness</option><option>Strength</option><option>Cardio</option></select></div>
+    <div class="form-group"><label class="form-label">Trainer (optional)</label><select class="form-input" id="am-trainer"><option value="">No trainer</option></select></div>
+  </div>
+
+  <!-- Fee & Membership Dates Section -->
+  <div class="fee-section">
+    <div class="fee-section-title">💰 Fee & Membership Details</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Fee Amount (Rs.) *</label>
+        <input class="form-input" id="am-fee" placeholder="4500" type="number" min="0">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Payment Method</label>
+        <select class="form-input" id="am-paymethod">
+          <option>Cash</option>
+          <option>Bank Transfer</option>
+          <option>JazzCash</option>
+          <option>EasyPaisa</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Membership Start Date *</label>
+        <input class="form-input" type="date" id="am-startdate">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Membership End Date *</label>
+        <input class="form-input" type="date" id="am-enddate">
+      </div>
+    </div>
+    <div id="am-fee-preview" style="display:none;background:var(--card);border-radius:8px;padding:10px 12px;border:1px solid rgba(136,204,0,.3);font-size:.8rem;color:#5a8800;font-weight:600;margin-top:2px;"></div>
+  </div>
+
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;">
+    <button class="btn" onclick="closeModal('addMember')">Cancel</button>
+    <button class="btn btn-lime" onclick="addMember()">✅ Add Member + Send Welcome WA →</button>
+  </div>
+</div></div>
+
+<div class="modal-overlay" id="modal-addTrainer"><div class="modal">
+  <div class="modal-head"><div class="modal-title">🏋 Add Trainer</div><button class="modal-close" onclick="closeModal('addTrainer')">✕</button></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Name</label><input class="form-input" id="at-name" placeholder="Trainer name"></div><div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="at-phone" placeholder="+92..."></div></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Specialization</label><input class="form-input" id="at-spec" placeholder="Bodybuilding, CrossFit..."></div><div class="form-group"><label class="form-label">Experience</label><input class="form-input" id="at-exp" placeholder="5 years"></div></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Salary (Rs/month)</label><input class="form-input" id="at-salary" placeholder="30000" type="number"></div><div class="form-group"><label class="form-label">Max Clients</label><input class="form-input" id="at-max" placeholder="20" type="number"></div></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal('addTrainer')">Cancel</button><button class="btn btn-lime" onclick="addTrainer()">Add Trainer →</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-addPlan"><div class="modal">
+  <div class="modal-head"><div class="modal-title">💳 Add Plan</div><button class="modal-close" onclick="closeModal('addPlan')">✕</button></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Plan Name</label><input class="form-input" id="ap-name" placeholder="Gold Monthly"></div><div class="form-group"><label class="form-label">Duration</label><select class="form-input" id="ap-dur"><option value="1">1 Month</option><option value="3">3 Months</option><option value="6">6 Months</option><option value="12">1 Year</option></select></div></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Price (Rs.)</label><input class="form-input" id="ap-price" placeholder="3500" type="number"></div><div class="form-group"><label class="form-label">Color</label><select class="form-input" id="ap-color"><option value="#AAFF00">Lime</option><option value="#FF6B00">Orange</option><option value="#F5C842">Gold</option><option value="#3B82F6">Blue</option></select></div></div>
+  <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Features (one per line)</label><textarea class="form-input" id="ap-features" rows="4" placeholder="Full gym access&#10;Locker room&#10;Free WiFi"></textarea></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal('addPlan')">Cancel</button><button class="btn btn-lime" onclick="addPlan()">Add Plan →</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-addPayment"><div class="modal">
+  <div class="modal-head"><div class="modal-title">💳 Record Payment</div><button class="modal-close" onclick="closeModal('addPayment')">✕</button></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Member</label><select class="form-input" id="pay-member"></select></div><div class="form-group"><label class="form-label">Description / Plan</label><input class="form-input" id="pay-plan" placeholder="Monthly fee, Renewal, etc."></div></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Amount (Rs.)</label><input class="form-input" id="pay-amount" placeholder="3500" type="number"></div><div class="form-group"><label class="form-label">Method</label><select class="form-input" id="pay-method"><option>Cash</option><option>Bank Transfer</option><option>JazzCash</option><option>EasyPaisa</option></select></div></div>
+  <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Note</label><input class="form-input" id="pay-note" placeholder="Renewal, new join, etc."></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal('addPayment')">Cancel</button><button class="btn btn-lime" onclick="addPayment()">Record Payment →</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-addExpense"><div class="modal">
+  <div class="modal-head"><div class="modal-title">📉 Add Expense</div><button class="modal-close" onclick="closeModal('addExpense')">✕</button></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Category</label><select class="form-input" id="exp-cat"><option>Rent</option><option>Trainer Salary</option><option>Equipment</option><option>Utilities</option><option>Supplements</option><option>Marketing</option><option>Maintenance</option><option>Other</option></select></div><div class="form-group"><label class="form-label">Amount (Rs.)</label><input class="form-input" id="exp-amount" placeholder="0" type="number"></div></div>
+  <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Description</label><input class="form-input" id="exp-desc" placeholder="Description..."></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal('addExpense')">Cancel</button><button class="btn btn-lime" onclick="addExpense()">Add Expense →</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-addEquip"><div class="modal">
+  <div class="modal-head"><div class="modal-title">⚙ Add Equipment</div><button class="modal-close" onclick="closeModal('addEquip')">✕</button></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Equipment Name</label><input class="form-input" id="eq-name" placeholder="Treadmill..."></div><div class="form-group"><label class="form-label">Brand</label><input class="form-input" id="eq-brand" placeholder="Brand name"></div></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Category</label><select class="form-input" id="eq-cat"><option>Cardio</option><option>Strength</option><option>Free Weights</option><option>Flexibility</option><option>Accessories</option></select></div><div class="form-group"><label class="form-label">Condition</label><select class="form-input" id="eq-cond"><option value="ok">Working Fine</option><option value="repair">Needs Repair</option><option value="broken">Out of Order</option></select></div></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal('addEquip')">Cancel</button><button class="btn btn-lime" onclick="addEquip()">Add Equipment →</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-editTrainer"><div class="modal">
+  <div class="modal-head"><div class="modal-title">✏️ Edit Trainer</div><button class="modal-close" onclick="closeModal('editTrainer')">✕</button></div>
+  <input type="hidden" id="et-id">
+  <div class="form-row"><div class="form-group"><label class="form-label">Name</label><input class="form-input" id="et-name"></div><div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="et-phone"></div></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Specialization</label><input class="form-input" id="et-spec"></div><div class="form-group"><label class="form-label">Experience</label><input class="form-input" id="et-exp"></div></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Salary (Rs/month)</label><input class="form-input" id="et-salary" type="number"></div><div class="form-group"><label class="form-label">Max Clients</label><input class="form-input" id="et-max" type="number"></div></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal('editTrainer')">Cancel</button><button class="btn btn-lime" onclick="saveEditTrainer()">💾 Save Changes</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-editPlan"><div class="modal">
+  <div class="modal-head"><div class="modal-title">✏️ Edit Plan</div><button class="modal-close" onclick="closeModal('editPlan')">✕</button></div>
+  <input type="hidden" id="ep-id">
+  <div class="form-row"><div class="form-group"><label class="form-label">Plan Name</label><input class="form-input" id="ep-name"></div><div class="form-group"><label class="form-label">Duration</label><select class="form-input" id="ep-dur"><option value="1">1 Month</option><option value="3">3 Months</option><option value="6">6 Months</option><option value="12">1 Year</option></select></div></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Price (Rs.)</label><input class="form-input" id="ep-price" type="number"></div><div class="form-group"><label class="form-label">Color</label><select class="form-input" id="ep-color"><option value="#AAFF00">Lime</option><option value="#FF6B00">Orange</option><option value="#F5C842">Gold</option><option value="#3B82F6">Blue</option></select></div></div>
+  <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Features (one per line)</label><textarea class="form-input" id="ep-features" rows="4"></textarea></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal('editPlan')">Cancel</button><button class="btn btn-lime" onclick="saveEditPlan()">💾 Save Changes</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-editEquip"><div class="modal">
+  <div class="modal-head"><div class="modal-title">✏️ Edit Equipment</div><button class="modal-close" onclick="closeModal('editEquip')">✕</button></div>
+  <input type="hidden" id="ee-id">
+  <div class="form-row"><div class="form-group"><label class="form-label">Name</label><input class="form-input" id="ee-name"></div><div class="form-group"><label class="form-label">Brand</label><input class="form-input" id="ee-brand"></div></div>
+  <div class="form-row"><div class="form-group"><label class="form-label">Category</label><select class="form-input" id="ee-cat"><option>Cardio</option><option>Strength</option><option>Free Weights</option><option>Flexibility</option><option>Accessories</option></select></div><div class="form-group"><label class="form-label">Condition</label><select class="form-input" id="ee-cond"><option value="ok">Working Fine</option><option value="repair">Needs Repair</option><option value="broken">Out of Order</option></select></div></div>
+  <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Next Maintenance Date</label><input class="form-input" id="ee-maint" type="date"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal('editEquip')">Cancel</button><button class="btn btn-lime" onclick="saveEditEquip()">💾 Save Changes</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-editExpense"><div class="modal">
+  <div class="modal-head"><div class="modal-title">✏️ Edit Expense</div><button class="modal-close" onclick="closeModal('editExpense')">✕</button></div>
+  <input type="hidden" id="exe-id">
+  <div class="form-row"><div class="form-group"><label class="form-label">Category</label><select class="form-input" id="exe-cat"><option>Rent</option><option>Trainer Salary</option><option>Equipment</option><option>Utilities</option><option>Supplements</option><option>Marketing</option><option>Maintenance</option><option>Other</option></select></div><div class="form-group"><label class="form-label">Amount (Rs.)</label><input class="form-input" id="exe-amount" type="number"></div></div>
+  <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Description</label><input class="form-input" id="exe-desc"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;"><button class="btn" onclick="closeModal('editExpense')">Cancel</button><button class="btn btn-lime" onclick="saveEditExpense()">💾 Save Changes</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-dietMeta"><div class="modal" style="max-width:420px;">
+  <div class="modal-head"><div class="modal-title">✏️ Diet Plan Edit</div><button class="modal-close" onclick="closeModal('dietMeta')">✕</button></div>
+  <input type="hidden" id="dm-tab">
+  <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Plan Title</label><input class="form-input" id="dm-title"></div>
+  <div class="form-group" style="margin-bottom:16px;"><label class="form-label">Daily Calories</label><input class="form-input" id="dm-cals" type="number"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn" onclick="closeModal('dietMeta')">Cancel</button><button class="btn btn-lime" onclick="saveDietMeta()">💾 Save</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-addMeal"><div class="modal" style="max-width:480px;">
+  <div class="modal-head"><div class="modal-title">➕ Naya Meal Add Karein</div><button class="modal-close" onclick="closeModal('addMeal')">✕</button></div>
+  <input type="hidden" id="aml-tab">
+  <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Meal Ka Naam</label><input class="form-input" id="aml-name" placeholder="Breakfast (7 AM)"></div>
+  <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Macros (P:35g C:65g F:18g)</label><input class="form-input" id="aml-macros" placeholder="P:35g C:65g F:18g"></div>
+  <div class="form-group" style="margin-bottom:16px;"><label class="form-label">Food Items (har item alag line mein)</label><textarea class="form-input" id="aml-items" rows="5" placeholder="6 egg whites&#10;1 cup oatmeal"></textarea></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn" onclick="closeModal('addMeal')">Cancel</button><button class="btn btn-lime" onclick="saveAddMeal()">✅ Add Meal</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-editMeal"><div class="modal" style="max-width:480px;">
+  <div class="modal-head"><div class="modal-title">✏️ Meal Edit Karein</div><button class="modal-close" onclick="closeModal('editMeal')">✕</button></div>
+  <input type="hidden" id="eml-tab"><input type="hidden" id="eml-id">
+  <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Meal Ka Naam</label><input class="form-input" id="eml-name"></div>
+  <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Macros</label><input class="form-input" id="eml-macros"></div>
+  <div class="form-group" style="margin-bottom:16px;"><label class="form-label">Food Items</label><textarea class="form-input" id="eml-items" rows="5"></textarea></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn" onclick="closeModal('editMeal')">Cancel</button><button class="btn btn-lime" onclick="saveEditMeal()">💾 Save</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-wrktMeta"><div class="modal" style="max-width:420px;">
+  <div class="modal-head"><div class="modal-title">✏️ Workout Title Edit</div><button class="modal-close" onclick="closeModal('wrktMeta')">✕</button></div>
+  <input type="hidden" id="wm-tab">
+  <div class="form-group" style="margin-bottom:16px;"><label class="form-label">Program Title</label><input class="form-input" id="wm-title"></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn" onclick="closeModal('wrktMeta')">Cancel</button><button class="btn btn-lime" onclick="saveWrktMeta()">💾 Save</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-addDay"><div class="modal" style="max-width:520px;">
+  <div class="modal-head"><div class="modal-title">➕ Naya Day Add Karein</div><button class="modal-close" onclick="closeModal('addDay')">✕</button></div>
+  <input type="hidden" id="aday-tab">
+  <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Day Ka Naam</label><input class="form-input" id="aday-name" placeholder="Day 1 — Chest + Triceps"></div>
+  <div style="background:rgba(136,204,0,.06);border:1px solid rgba(136,204,0,.2);border-radius:8px;padding:10px 12px;margin-bottom:8px;font-size:.75rem;color:#5a8800;">💡 Format: Exercise Name | Sets×Reps | Type</div>
+  <div class="form-group" style="margin-bottom:16px;"><textarea class="form-input" id="aday-exs" rows="7" placeholder="Squat | 3×10 | Barbell&#10;Bench Press | 3×10 | Barbell"></textarea></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn" onclick="closeModal('addDay')">Cancel</button><button class="btn btn-lime" onclick="saveAddDay()">✅ Add Day</button></div>
+</div></div>
+
+<div class="modal-overlay" id="modal-editDay"><div class="modal" style="max-width:520px;">
+  <div class="modal-head"><div class="modal-title">✏️ Day Edit Karein</div><button class="modal-close" onclick="closeModal('editDay')">✕</button></div>
+  <input type="hidden" id="eday-tab"><input type="hidden" id="eday-id">
+  <div class="form-group" style="margin-bottom:12px;"><label class="form-label">Day Ka Naam</label><input class="form-input" id="eday-name"></div>
+  <div class="form-group" style="margin-bottom:16px;"><textarea class="form-input" id="eday-exs" rows="7"></textarea></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn" onclick="closeModal('editDay')">Cancel</button><button class="btn btn-lime" onclick="saveEditDay()">💾 Save</button></div>
+</div></div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     RENEW MEMBERSHIP MODAL — v4.1
+     Opens when admin clicks Renew on any member.
+     Fields: Amount Paid, Payment Method, Start Date, End Date.
+     On confirm: updates member expiry, records payment in Revenue,
+     saves renewal history linked to member profile.
+════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-renewMember">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <div class="modal-title">🔄 Renew Membership</div>
+      <button class="modal-close" onclick="closeModal('renewMember')">✕</button>
+    </div>
+
+    <!-- Member Info Banner -->
+    <div id="rnw-memberBanner" style="display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:16px;">
+      <div id="rnw-av" style="width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:1rem;color:#000;flex-shrink:0;"></div>
+      <div>
+        <div id="rnw-name" style="font-weight:800;font-size:.95rem;color:var(--text);"></div>
+        <div id="rnw-prevExpiry" style="font-size:.72rem;color:var(--muted);margin-top:2px;"></div>
+      </div>
+    </div>
+
+    <input type="hidden" id="rnw-memberId">
+
+    <!-- Fee Section -->
+    <div class="fee-section" style="margin-bottom:12px;">
+      <div class="fee-section-title">💰 Payment Details</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Amount Paid (Rs.) *</label>
+          <input class="form-input" id="rnw-amount" type="number" min="0" placeholder="e.g. 5000" oninput="updateRenewPreview()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payment Method</label>
+          <select class="form-input" id="rnw-paymethod">
+            <option>Cash</option>
+            <option>Bank Transfer</option>
+            <option>JazzCash</option>
+            <option>EasyPaisa</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Date Range -->
+    <div class="fee-section" style="margin-bottom:12px;">
+      <div class="fee-section-title">📅 Membership Duration</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Start Date *</label>
+          <input class="form-input" type="date" id="rnw-startdate" oninput="updateRenewPreview()">
+        </div>
+        <div class="form-group">
+          <label class="form-label">End Date *</label>
+          <input class="form-input" type="date" id="rnw-enddate" oninput="updateRenewPreview()">
+        </div>
+      </div>
+      <!-- Quick duration buttons -->
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+        <span style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);align-self:center;">Quick:</span>
+        <button class="btn btn-xs" onclick="setRenewDuration(1)">1 Month</button>
+        <button class="btn btn-xs" onclick="setRenewDuration(2)">2 Months</button>
+        <button class="btn btn-xs" onclick="setRenewDuration(3)">3 Months</button>
+        <button class="btn btn-xs" onclick="setRenewDuration(6)">6 Months</button>
+        <button class="btn btn-xs" onclick="setRenewDuration(12)">1 Year</button>
+      </div>
+    </div>
+
+    <!-- Note -->
+    <div class="form-group" style="margin-bottom:14px;">
+      <label class="form-label">Note (optional)</label>
+      <input class="form-input" id="rnw-note" placeholder="Renewal, discount, etc.">
+    </div>
+
+    <!-- Live Preview -->
+    <div id="rnw-preview" style="display:none;background:rgba(136,204,0,.06);border:1px solid rgba(136,204,0,.25);border-radius:10px;padding:12px 14px;margin-bottom:14px;">
+      <div style="font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#5a8800;margin-bottom:8px;">✅ Renewal Summary</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" id="rnw-previewContent"></div>
+    </div>
+
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button class="btn" onclick="closeModal('renewMember')">Cancel</button>
+      <button class="btn btn-lime" onclick="confirmRenewMember()" style="min-width:160px;">✅ Confirm Renewal + Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- RENEWAL HISTORY MODAL — view full renewal log for a member -->
+<div class="modal-overlay" id="modal-renewHistory">
+  <div class="modal" style="max-width:580px;">
+    <div class="modal-head">
+      <div class="modal-title">📋 Renewal History</div>
+      <button class="modal-close" onclick="closeModal('renewHistory')">✕</button>
+    </div>
+    <div id="rnw-historyContent"></div>
+  </div>
+</div>
+<!-- ═══════════════════════════════════════════════════════════
+     EDIT MEMBER MODAL — v4.1
+     Paste this ABOVE the <div class="toast" id="toast"></div> line
+════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-editMember">
+  <div class="modal" style="max-width:580px;">
+    <div class="modal-head">
+      <div class="modal-title">✏️ Edit Member</div>
+      <button class="modal-close" onclick="closeModal('editMember')">✕</button>
+    </div>
+ 
+    <input type="hidden" id="em-id">
+ 
+    <!-- Section Header -->
+    <div style="font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:1.2px;color:#5a8800;margin-bottom:10px;padding:8px 12px;background:rgba(136,204,0,.06);border-radius:8px;border:1px solid rgba(136,204,0,.2);">👤 Personal Information</div>
+ 
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Full Name *</label>
+        <input class="form-input" id="em-name" placeholder="Ahmad Ali">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone (WhatsApp) *</label>
+        <input class="form-input" id="em-phone" placeholder="+92 300 0000000">
+      </div>
+    </div>
+ 
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Age</label>
+        <input class="form-input" id="em-age" placeholder="25" type="number">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Gender</label>
+        <select class="form-input" id="em-gender">
+          <option>Male</option>
+          <option>Female</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+ 
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Weight (kg)</label>
+        <input class="form-input" id="em-weight" placeholder="70" type="number">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Height (cm)</label>
+        <input class="form-input" id="em-height" placeholder="175" type="number">
+      </div>
+    </div>
+ 
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Goal</label>
+        <select class="form-input" id="em-goal">
+          <option>Weight Loss</option>
+          <option>Muscle Gain</option>
+          <option>Fitness</option>
+          <option>Strength</option>
+          <option>Cardio</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Trainer</label>
+        <select class="form-input" id="em-trainer">
+          <option value="">No trainer</option>
+        </select>
+      </div>
+    </div>
+ 
+    <div class="form-group" style="margin-bottom:14px;">
+      <label class="form-label">Address / Notes</label>
+      <input class="form-input" id="em-notes" placeholder="Address ya koi note...">
+    </div>
+ 
+    <!-- Fee & Membership Section -->
+    <div class="fee-section">
+      <div class="fee-section-title">💰 Fee & Membership Details</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Fee Amount (Rs.)</label>
+          <input class="form-input" id="em-fee" placeholder="4500" type="number" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Payment Method</label>
+          <select class="form-input" id="em-paymethod">
+            <option>Cash</option>
+            <option>Bank Transfer</option>
+            <option>JazzCash</option>
+            <option>EasyPaisa</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Membership Start Date</label>
+          <input class="form-input" type="date" id="em-startdate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Membership End Date</label>
+          <input class="form-input" type="date" id="em-enddate">
+        </div>
+      </div>
+    </div>
+ 
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap;">
+      <button class="btn" onclick="closeModal('editMember')">Cancel</button>
+      <button class="btn btn-lime" onclick="saveEditMember()" style="min-width:160px;">💾 Save Changes</button>
+    </div>
+  </div>
+</div>
+<!-- ═══════════════════════════════════════════════════════════
+     REVIEW REQUEST MODAL — v1.0
+     Paste this ABOVE the <div class="toast" id="toast"></div> line
+════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-reviewRequest">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-head">
+      <div class="modal-title">⭐ Review Request Bhejein</div>
+      <button class="modal-close" onclick="closeModal('reviewRequest')">✕</button>
+    </div>
+ 
+    <input type="hidden" id="rr-memberId">
+ 
+    <!-- Member Info Banner -->
+    <div id="rr-memberBanner" style="display:flex;align-items:center;gap:12px;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:16px;">
+      <div id="rr-av" style="width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:1rem;color:#000;flex-shrink:0;background:#88CC00;"></div>
+      <div>
+        <div id="rr-name" style="font-weight:800;font-size:.95rem;color:var(--text);"></div>
+        <div id="rr-phone" style="font-size:.72rem;color:var(--muted);margin-top:2px;"></div>
+      </div>
+    </div>
+ 
+    <!-- Star Rating Select -->
+    <div style="margin-bottom:14px;">
+      <label class="form-label">⭐ Rating Category</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;" id="rr-ratingBtns">
+        <button class="btn btn-sm" id="rrb-1" onclick="selectRRRating(1)" style="background:rgba(255,59,59,.1);color:#c00000;border-color:rgba(255,59,59,.3);">⭐ 1 — Very Bad</button>
+        <button class="btn btn-sm" id="rrb-2" onclick="selectRRRating(2)" style="background:rgba(255,107,0,.1);color:#c05000;border-color:rgba(255,107,0,.3);">⭐⭐ 2 — Bad</button>
+        <button class="btn btn-sm" id="rrb-3" onclick="selectRRRating(3)" style="background:rgba(245,200,66,.12);color:#a07000;border-color:rgba(245,200,66,.4);">⭐⭐⭐ 3 — OK</button>
+        <button class="btn btn-sm" id="rrb-4" onclick="selectRRRating(4)" style="background:rgba(59,130,246,.1);color:#1d4ed8;border-color:rgba(59,130,246,.3);">⭐⭐⭐⭐ 4 — Good</button>
+        <button class="btn btn-sm rr-selected" id="rrb-5" onclick="selectRRRating(5)" style="background:rgba(136,204,0,.15);color:#4a7000;border-color:rgba(136,204,0,.5);">⭐⭐⭐⭐⭐ 5 — Excellent</button>
+      </div>
+      <input type="hidden" id="rr-rating" value="5">
+    </div>
+ 
+    <!-- Review Category -->
+    <div class="form-row" style="margin-bottom:12px;">
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select class="form-input" id="rr-category">
+          <option>Overall Experience</option>
+          <option>Gym Environment</option>
+          <option>Trainer Quality</option>
+          <option>Equipment</option>
+          <option>Management</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Review Source</label>
+        <select class="form-input" id="rr-source">
+          <option value="admin">Admin Added</option>
+          <option value="whatsapp">WhatsApp Feedback</option>
+          <option value="verbal">Verbal Feedback</option>
+          <option value="google">Google Review</option>
+        </select>
+      </div>
+    </div>
+ 
+    <!-- Review Text -->
+    <div class="form-group" style="margin-bottom:12px;">
+      <label class="form-label">Review Text *</label>
+      <textarea class="form-input" id="rr-text" rows="3" placeholder="Member ka feedback yahan likhein..."></textarea>
+    </div>
+ 
+    <!-- WA Message Preview -->
+    <div style="background:rgba(37,211,102,.06);border:1px solid rgba(37,211,102,.25);border-radius:10px;padding:12px 14px;margin-bottom:14px;">
+      <div style="font-size:.65rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;color:#128C7E;margin-bottom:8px;">📲 WhatsApp Review Request Message Preview</div>
+      <div id="rr-waPreview" style="font-size:.82rem;color:var(--text);line-height:1.6;white-space:pre-wrap;"></div>
+    </div>
+ 
+    <!-- Action Buttons -->
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button class="btn" onclick="closeModal('reviewRequest')">Cancel</button>
+      <button class="btn-wa" style="padding:8px 16px;font-size:.8rem;border-radius:8px;" onclick="sendReviewRequestWA()">
+        📲 WhatsApp Par Bhejein
+      </button>
+      <button class="btn btn-lime" onclick="saveReviewDirectly()" style="min-width:160px;">
+        ✅ Review Save Karein
+      </button>
+    </div>
+ 
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+/* ══════════════════════════════════════════════════════
+   FIREBASE SETUP
+══════════════════════════════════════════════════════ */
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getFirestore,doc,getDoc,setDoc}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+const _app=initializeApp({apiKey:"AIzaSyCmMv4oJyqq1zmPsocqe1coPx7vV_yxwlM",authDomain:"fat-to-fit-gym.firebaseapp.com",projectId:"fat-to-fit-gym",storageBucket:"fat-to-fit-gym.firebasestorage.app",messagingSenderId:"879231585805",appId:"1:879231585805:web:48d8ce8b458ab74cf50f44"});
+const _db=getFirestore(_app);
+
+/* ══════════════════════════════════════════════════════
+   DB LAYER — Firebase + in-memory cache
+══════════════════════════════════════════════════════ */
+const DB={
+  _c:{},
+  get(k){ return this._c[k]!==undefined?this._c[k]:null; },
+  async load(k){
+    if(this._c[k]!==undefined) return this._c[k];
+    try{
+      const s=await getDoc(doc(_db,'gymdata',k));
+      const v=s.exists()?s.data().value:null;
+      if(v!==null) this._c[k]=v;
+      return v;
+    }catch(e){ console.warn('DB.load',k,e); return null; }
+  },
+  async set(k,v){
+    this._c[k]=v;
+    try{ await setDoc(doc(_db,'gymdata',k),{value:v}); }
+    catch(e){ console.warn('DB.set',k,e); }
+  }
+};
+
+/* DEFAULT CREDENTIALS & TEMPLATES */
+const DEFAULT_CREDS={username:'admin',password:'admin123'};
+const DEFAULT_TEMPLATES={
+  welcome:`Welcome to Fat to Fit Bootcamp Family 💪🔥\nWe are starting your Fat to Fit transformation.\nYour package is active till {date}.\nIf you have any issue with diet, workout, or anything else, feel free to message me anytime on WhatsApp. You'll get a reply within 24 hours.\nI'm your Coach Bilal from Kamoka Fitness`,
+  weekly:`Assalamualaikum\nFAT-TO-FIT Bootcamp Family.\nIt's your weekly check-in time 🔥 Please update me on these 3 points:\n1️⃣ How is your workout going? Are you enjoying your exercise? 💪\n2️⃣ How is your diet going? Are you 100% following your diet plan? 🥗\n3️⃣ How much weight loss have you achieved?\nYour response is very important for your transformation journey 🚀 Kindly send your update on WhatsApp as soon as possible 👍\nCoach\nBilal Kamoka Fitness`,
+  expiry:`Assalamualaikum\nYour FAT-TO-FIT Bootcamp package is about to end!\nKindly share your final review:\n✔️ Your overall experience\n✔️ Your results and weight loss journey\n✔️ Any feedback or improvement suggestions\nAnd if you want to continue your transformation, you can also renew your package to keep getting better results 🚀\nYour progress matters a lot to us 💯\nCoach Bilal KAMOKA FITNESS`,
+  fee:`Assalamualaikum {name}! 👋\n{gym} management yad dila raha hai — is mahine ki fee pending hai.\nPlan: {plan}\nPlease jama karwa dein. Shukriya!\nCoach Bilal KAMOKA FITNESS`
+};
+
+function getTmpl(key){
+  return DB.get('tmpl-'+key) || DEFAULT_TEMPLATES[key] || '';
+}
+function applyVars(tmpl,m,extra){
+  const gym=DB.get('gymName')||'Fat To Fit Gym';
+  return tmpl
+    .replace(/{name}/g, m?m.name:'')
+    .replace(/{gym}/g, gym)
+    .replace(/{date}/g, m?fmtDate(m.expiryDate):'')
+    .replace(/{plan}/g, extra||'');
+}
+
+/* ══════════════════════════════════════════════════════
+   LOGIN / LOGOUT
+══════════════════════════════════════════════════════ */
+async function doLogin(){
+  const user=document.getElementById('loginUser').value.trim();
+  const pass=document.getElementById('loginPass').value;
+  const errEl=document.getElementById('loginError');
+  const btn=document.getElementById('loginBtn');
+  if(!user||!pass){errEl.style.display='block';errEl.textContent='❌ Username aur Password daalein!';return;}
+  btn.textContent='⏳ Connecting...';btn.disabled=true;errEl.style.display='none';
+  let creds=DEFAULT_CREDS;
+  try{const saved=await DB.load('credentials');if(saved&&saved.username)creds=saved;}catch(e){}
+  btn.textContent='🔐 LOGIN KAR';btn.disabled=false;
+  if(user===creds.username&&pass===creds.password){
+    sessionStorage.setItem('ftf_auth','1');
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('sidebar').style.display='flex';
+    document.getElementById('mainApp').style.display='flex';
+    await initApp();
+  }else{
+    errEl.style.display='block';errEl.textContent='❌ Username ya Password galat hai!';
+    document.getElementById('loginPass').value='';
+    document.getElementById('loginPass').focus();
+    const box=document.querySelector('.login-box');box.style.animation='none';
+    setTimeout(()=>{box.style.animation='shake .4s ease';},10);
+  }
+}
+
+function doLogout(){
+  sessionStorage.removeItem('ftf_auth');
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('sidebar').style.display='none';
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+}
+
+async function saveCredentials(){
+  const currentPass=document.getElementById('set-currentPass').value;
+  const newUser=document.getElementById('set-newUser').value.trim();
+  const newPass=document.getElementById('set-newPass').value;
+  const confirmPass=document.getElementById('set-confirmPass').value;
+  let creds=DEFAULT_CREDS;
+  try{const saved=await DB.load('credentials');if(saved)creds=saved;}catch(e){}
+  if(currentPass!==creds.password){showToast('Current password galat hai!','❌');return;}
+  if(!newUser){showToast('Username khali nahi ho sakta!','⚠️');return;}
+  if(newPass.length<4){showToast('Password min 4 characters!','⚠️');return;}
+  if(newPass!==confirmPass){showToast('Passwords match nahi kar rahe!','❌');return;}
+  await DB.set('credentials',{username:newUser,password:newPass});
+  document.getElementById('set-currentPass').value='';
+  document.getElementById('set-newUser').value='';
+  document.getElementById('set-newPass').value='';
+  document.getElementById('set-confirmPass').value='';
+  showToast('Credentials update ho gaye! Ab naye credentials se login karein.','✅');
+}
+
+const _shakeStyle=document.createElement('style');
+_shakeStyle.textContent='@keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-10px);}40%{transform:translateX(10px);}60%{transform:translateX(-8px);}80%{transform:translateX(8px);}}';
+document.head.appendChild(_shakeStyle);
+
+window.addEventListener('load',async()=>{
+  if(sessionStorage.getItem('ftf_auth')==='1'){
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('sidebar').style.display='flex';
+    document.getElementById('mainApp').style.display='flex';
+    await initApp();
+  }
+});
+
+/* ══════════════════════════════════════════════════════
+   APP INIT
+══════════════════════════════════════════════════════ */
+async function initApp(){
+  showLoader(true);
+  const keys=['plans','trainers','members','attendance','payments','expenses',
+    'equipment','gymName','set-waNum','set-address','set-open','set-close',
+    'tmpl-welcome','tmpl-weekly','tmpl-expiry','tmpl-fee',
+    'dietPlans','workoutPlans','reviews','refunds','credentials','renewalHistory'];
+  await Promise.all(keys.map(k=>DB.load(k)));
+
+  if(!DB.get('plans')||DB.get('plans').length===0) await seedPlans();
+  if(!DB.get('trainers')||DB.get('trainers').length===0) await seedTrainers();
+
+  showLoader(false);
+  loadAllSettings();
+  renderDashboard();
+  updateBadges();
+  checkUrgentAlerts();
+}
+
+function showLoader(show){
+  let el=document.getElementById('_loader');
+  if(!el){
+    el=document.createElement('div');el.id='_loader';
+    el.style.cssText='position:fixed;inset:0;background:rgba(255,255,255,.95);z-index:8000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;';
+    el.innerHTML='<div style="width:44px;height:44px;border:4px solid rgba(136,204,0,.2);border-top-color:#88CC00;border-radius:50%;animation:_spin .8s linear infinite;"></div><div style="font-family:\'Barlow Condensed\',sans-serif;font-size:1.1rem;font-weight:800;color:#5a8800;letter-spacing:1px;">FIREBASE SE LOAD HO RAHA HAI...</div>';
+    const sp=document.createElement('style');sp.textContent='@keyframes _spin{to{transform:rotate(360deg);}}';
+    document.head.appendChild(sp);document.body.appendChild(el);
+  }
+  el.style.display=show?'flex':'none';
+}
+
+async function seedPlans(){
+  const plans=[
+    {id:'p1',name:'Basic Monthly',duration:1,price:2500,color:'#3B82F6',features:['Gym access','Locker room'],members:0},
+    {id:'p2',name:'Standard Monthly',duration:1,price:3500,color:'#88CC00',features:['Full gym access','Locker room','Free WiFi'],members:0},
+    {id:'p3',name:'Premium Monthly',duration:1,price:5000,color:'#FF6B00',features:['Full gym access','Personal trainer 2x/week','Nutrition guide'],members:0},
+    {id:'p4',name:'Quarterly',duration:3,price:9000,color:'#F5C842',features:['Full gym access','10% discount','All amenities'],members:0},
+    {id:'p5',name:'Annual VIP',duration:12,price:28000,color:'#FF6B00',features:['Full access all year','Unlimited PT','Diet planning','VIP locker'],members:0},
+  ];
+  await DB.set('plans',plans);
+}
+
+async function seedTrainers(){
+  const trainers=[
+    {id:'t1',name:'Usman Raza',phone:'+923001234567',spec:'Bodybuilding',exp:'5 years',salary:35000,clients:0,maxClients:20,color:'#88CC00',schedule:['Morning','Morning','Morning','Morning','Morning','Morning','Off']},
+    {id:'t2',name:'Ali Hassan',phone:'+923009876543',spec:'CrossFit & Cardio',exp:'3 years',salary:28000,clients:0,maxClients:15,color:'#FF6B00',schedule:['Evening','Evening','Evening','Evening','Evening','Evening','Off']},
+  ];
+  await DB.set('trainers',trainers);
+}
+
+/* ══════════════════════════════════════════════════════
+   SETTINGS
+══════════════════════════════════════════════════════ */
+function loadAllSettings(){
+  const gn=DB.get('gymName')||'Fat To Fit Gym';
+  const el=document.getElementById('gymNameDisplay');
+  if(el){const p=gn.split(' ');const l=p.pop();el.innerHTML=p.join(' ')+' <span style="color:#5a8800;">'+l+'</span>';}
+  const fields={'set-gymName':gn,'set-waNum':DB.get('set-waNum')||'','set-address':DB.get('set-address')||'','set-open':DB.get('set-open')||'06:00','set-close':DB.get('set-close')||'22:00'};
+  Object.entries(fields).forEach(([id,val])=>{const e=document.getElementById(id);if(e)e.value=val;});
+  ['welcome','weekly','expiry','fee'].forEach(k=>{
+    const el=document.getElementById('tmpl-'+k);
+    if(el) el.value=getTmpl(k);
+  });
+}
+
+async function saveTemplates(){
+  const keys=['welcome','weekly','expiry','fee'];
+  await Promise.all(keys.map(k=>{
+    const el=document.getElementById('tmpl-'+k);
+    if(el) return DB.set('tmpl-'+k,el.value);
+  }));
+  showToast('Saare templates save ho gaye! 💾','✅');
+}
+
+/* ══════════════════════════════════════════════════════
+   SIDEBAR / MOBILE
+══════════════════════════════════════════════════════ */
+function toggleSidebar(){const sb=document.getElementById('sidebar');const ov=document.getElementById('sidebarOverlay');if(sb.classList.contains('open')){sb.classList.remove('open');ov.classList.remove('show');}else{sb.classList.add('open');ov.classList.add('show');sb.scrollTop=0;}}
+function closeSidebar(){document.getElementById('sidebar').classList.remove('open');document.getElementById('sidebarOverlay').classList.remove('show');}
+function closeSidebarOnMobile(){if(window.innerWidth<=768)closeSidebar();}
+window.addEventListener('resize',()=>{if(window.innerWidth>768)closeSidebar();});
+
+/* ══════════════════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════════════════ */
+function todayStr(){return new Date().toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
+function daysUntil(d){const dt=new Date(d),t=new Date();t.setHours(0,0,0,0);return Math.round((dt-t)/(864e5));}
+function fmtDate(d){if(!d)return'—';return new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});}
+function getInitials(n){return n.split(' ').map(x=>x[0]).join('').substring(0,2).toUpperCase();}
+function getPlan(id){return(DB.get('plans')||[]).find(p=>p.id===id)||null;}
+function getTrainer(id){return(DB.get('trainers')||[]).find(t=>t.id===id)||null;}
+function getMemberStatus(m){
+  if(m.frozen)return'frozen';
+  const d=daysUntil(m.expiryDate);if(d<0)return'expired';if(d<=7)return'expiring';return'active';
+}
+const memberColors=['#88CC00','#FF6B00','#3B82F6','#F5C842','#FF3B3B','#38BDF8','#8B5CF6','#EA580C'];
+let _toastT;
+function showToast(msg,icon='✅'){const t=document.getElementById('toast');t.innerHTML=icon+' '+msg;t.classList.add('show');clearTimeout(_toastT);_toastT=setTimeout(()=>t.classList.remove('show'),3000);}
+function openModal(n){document.getElementById('modal-'+n).classList.add('open');if(n==='addMember')populateMemberModal();if(n==='addPayment')populatePaymentModal();}
+function closeModal(n){document.getElementById('modal-'+n).classList.remove('open');}
+document.querySelectorAll('.modal-overlay').forEach(m=>{m.addEventListener('click',e=>{if(e.target===m)m.classList.remove('open');});});
+setInterval(()=>{const n=new Date();const cl=document.getElementById('clock');if(cl)cl.textContent=n.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true});},1000);
+
+/* ══════════════════════════════════════════════════════
+   REVENUE CALCULATION HELPERS
+   These are the single source of truth for all financial figures.
+   Revenue = sum of all positive payments
+   Expenses = sum of all expense records
+   Net Profit = Revenue - Expenses
+   (Refunds are stored as negative payments and auto-deducted)
+══════════════════════════════════════════════════════ */
+function calcRevenue(payments){
+  // Only positive amounts count as revenue (refunds are negative)
+  return (payments||[]).reduce((s,p)=>p.amount>0?s+p.amount:s,0);
+}
+function calcExpenses(expenses){
+  return (expenses||[]).reduce((s,e)=>s+e.amount,0);
+}
+function calcNetProfit(payments,expenses){
+  // All payments (including negative refunds) minus expenses
+  const totalPaid=(payments||[]).reduce((s,p)=>s+p.amount,0);
+  return totalPaid-calcExpenses(expenses);
+}
+function calcMonthRevenue(payments){
+  const now=new Date();
+  return (payments||[]).filter(p=>p.amount>0&&new Date(p.date).getMonth()===now.getMonth()&&new Date(p.date).getFullYear()===now.getFullYear()).reduce((s,p)=>s+p.amount,0);
+}
+function calcMonthExpenses(expenses){
+  const now=new Date();
+  return (expenses||[]).filter(e=>new Date(e.date).getMonth()===now.getMonth()&&new Date(e.date).getFullYear()===now.getFullYear()).reduce((s,e)=>s+e.amount,0);
+}
+
+/* PAGE ROUTING */
+const pageTags={dashboard:'Overview',members:'Member List',attendance:'Check-in / QR Scanner',expiry:'Expiry & Fee Alerts',trainers:'Trainer Management',plans:'Plans & Pricing',equipment:'Equipment Tracker',diet:'Diet Plans',workout:'Workout Programs',revenue:'Revenue & Payments',expenses:'Expense Tracker',reports:'Analytics & Reports',refunds:'Refund Management',feedback:'Reviews & Feedback',settings:'Settings'};
+function showPage(name,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sb-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  if(el)el.classList.add('active');
+  document.getElementById('pageTag').textContent=pageTags[name]||name;
+  document.querySelector('.content').scrollTop=0;
+  closePanel();closeSidebarOnMobile();
+  if(name==='dashboard')renderDashboard();
+  if(name==='members')renderMembersTable();
+  if(name==='attendance')renderAttendancePage();
+  if(name==='expiry')renderExpiryPage();
+  if(name==='trainers')renderTrainers();
+  if(name==='plans')renderPlans();
+  if(name==='equipment')renderEquipment();
+  if(name==='diet')renderDiet('bulking');
+  if(name==='workout')renderWorkout('beginner');
+  if(name==='revenue')renderRevenue();
+  if(name==='expenses')renderExpenses();
+  if(name==='reports')renderReports();
+  if(name==='refunds')renderRefundsPage();
+  if(name==='feedback')renderFeedbackPage();
+  if(name==='settings')loadAllSettings();
+}
+
+/* CONFIRM DELETE */
+let _pendingDel=null;
+function confirmDelete(memberId,memberName){
+  _pendingDel=memberId;
+  document.getElementById('confirmMsg').textContent=`"${memberName}" ko delete karna chahte hain?`;
+  document.getElementById('confirmModal').classList.add('open');
+  document.getElementById('confirmDeleteBtn').onclick=()=>{deleteMember(_pendingDel);closeConfirm();};
+}
+function closeConfirm(){document.getElementById('confirmModal').classList.remove('open');_pendingDel=null;}
+function deleteMember(id){
+  let members=DB.get('members')||[];const m=members.find(x=>x.id===id);if(!m)return;
+  const name=m.name;members=members.filter(x=>x.id!==id);DB.set('members',members);
+  let att=DB.get('attendance')||[];att=att.filter(a=>a.memberId!==id);DB.set('attendance',att);
+  closePanel();renderMembersTable();renderDashboard();updateBadges();
+  showToast(name+' delete ho gaya!','🗑️');
+}
+
+/* ══════════════════════════════════════════════════════
+   DASHBOARD
+══════════════════════════════════════════════════════ */
+function renderDashboard(){
+  const members=DB.get('members')||[];
+  const payments=DB.get('payments')||[];
+  const expenses=DB.get('expenses')||[];
+  const att=DB.get('attendance')||[];
+  const todayAtt=att.filter(a=>a.date===todayStr());
+  const totalRev=calcRevenue(payments);
+  const totalExp=calcExpenses(expenses);
+  const netProfit=calcNetProfit(payments,expenses);
+  const monthRev=calcMonthRevenue(payments);
+  const monthExp=calcMonthExpenses(expenses);
+  const active=members.filter(m=>getMemberStatus(m)==='active').length;
+  const expiring=members.filter(m=>getMemberStatus(m)==='expiring').length;
+  const expired=members.filter(m=>getMemberStatus(m)==='expired').length;
+  const frozen=members.filter(m=>getMemberStatus(m)==='frozen').length;
+
+  const ds=document.getElementById('dashStats');if(!ds)return;
+  ds.innerHTML=[
+    ['sc-lime',active,'👥','Active Members','of '+members.length+' total','#5a8800'],
+    ['sc-orange',expiring,'⚠️','Expiring Soon','Within 7 days','#c05000'],
+    ['sc-red',expired,'🔴','Expired','Need renewal','#c00000'],
+    ['sc-blue',frozen>0?`❄️ ${frozen}`:'0','❄️','Frozen','Paused memberships',frozen>0?'#0369a1':'#1d4ed8'],
+    ['sc-gold','Rs '+Math.round(netProfit/1000)+'K','💵','Net Profit','Revenue - Expenses','#a07000']
+  ].map(([cls,val,ic,lbl,sub,clr])=>`<div class="stat-card ${cls}"><div class="stat-icon">${ic}</div><div class="stat-val" style="color:${clr};">${val}</div><div class="stat-lbl">${lbl}</div>${sub?`<div class="stat-sub" style="color:var(--muted);">${sub}</div>`:''}</div>`).join('');
+
+  document.getElementById('todayCount').textContent=todayAtt.length;
+
+  // Expiry alerts
+  const soon=members.filter(m=>daysUntil(m.expiryDate)<=7).sort((a,b)=>daysUntil(a.expiryDate)-daysUntil(b.expiryDate)).slice(0,4);
+  document.getElementById('dashExpiry').innerHTML=soon.length?soon.map(m=>{
+    const d=daysUntil(m.expiryDate);const cls=d<0?'expiry-today':d<=3?'expiry-soon':'expiry-week';const clr=d<0?'var(--red)':d<=3?'var(--orange)':'#a07000';
+    const msg=encodeURIComponent(applyVars(getTmpl('expiry'),m,''));
+    return`<div class="expiry-item ${cls}"><div class="exp-days" style="color:${clr};">${d<0?Math.abs(d)+'d':d+'d'}</div><div><div class="exp-name">${m.name}</div><div class="exp-phone">${m.phone}</div></div><a href="https://wa.me/${m.phone.replace(/\D/g,'')}?text=${msg}" target="_blank" class="btn-wa">📲 WA</a></div>`;
+  }).join(''):`<div style="text-align:center;padding:20px;color:var(--muted);">🎉 No expiries soon!</div>`;
+
+  // Today's attendance
+  document.getElementById('dashAttendance').innerHTML=todayAtt.length?todayAtt.slice(0,5).map(a=>`<div class="att-item"><div class="att-time">${a.time}</div><div class="att-name">${a.memberName}</div><span class="badge b-lime">${a.type}</span></div>`).join(''):`<div style="text-align:center;padding:20px;color:var(--muted);">No check-ins today yet.</div>`;
+
+  // Revenue chart (last 7 days — using actual payment data grouped by day)
+  const days7=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days7.push(d);}
+  const dayTotals=days7.map(d=>{const ds=d.toISOString().split('T')[0];return payments.filter(p=>p.date===ds&&p.amount>0).reduce((s,p)=>s+p.amount,0);});
+  const mx=Math.max(...dayTotals,1000);
+  const dayLabels=['6d','5d','4d','3d','2d','1d','Today'];
+  document.getElementById('revChart').innerHTML=dayLabels.map((lbl,i)=>`<div class="rev-bar-wrap"><div class="rev-bar ${i===6?'today':''}" style="height:${Math.max(4,Math.round(dayTotals[i]/mx*100))}%;" data-val="Rs${Math.round(dayTotals[i]/1000)}K"></div><div class="rev-lbl">${lbl}</div></div>`).join('');
+
+  // Month stats
+  document.getElementById('monthRevDisp').textContent='Rs '+monthRev.toLocaleString();
+  document.getElementById('pendRevDisp').textContent='Rs '+monthExp.toLocaleString();
+  // New members this month
+  const now=new Date();
+  const newM=members.filter(m=>{const d=new Date(m.joinDate);return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();}).length;
+  document.getElementById('newMembDisp').textContent=newM;
+
+  // Revenue Overview card
+  const profitColor=netProfit>=0?'#5a8800':'var(--red)';
+  document.getElementById('dashRevOverview').innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--panel);border-radius:9px;border:1px solid var(--border);">
+        <span style="font-size:.82rem;font-weight:600;">💰 Total Revenue</span>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-size:1.2rem;font-weight:900;color:#5a8800;">Rs ${totalRev.toLocaleString()}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--panel);border-radius:9px;border:1px solid var(--border);">
+        <span style="font-size:.82rem;font-weight:600;">📉 Total Expenses</span>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-size:1.2rem;font-weight:900;color:var(--red);">Rs ${totalExp.toLocaleString()}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:${netProfit>=0?'rgba(136,204,0,.06)':'rgba(255,59,59,.06)'};border-radius:9px;border:2px solid ${netProfit>=0?'rgba(136,204,0,.3)':'rgba(255,59,59,.3)'};">
+        <span style="font-size:.82rem;font-weight:700;">💵 Net Profit</span>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-size:1.3rem;font-weight:900;color:${profitColor};">Rs ${netProfit.toLocaleString()}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--panel);border-radius:9px;border:1px solid var(--border);">
+        <span style="font-size:.82rem;font-weight:600;">📅 This Month Revenue</span>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-size:1.2rem;font-weight:900;color:#5a8800;">Rs ${monthRev.toLocaleString()}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--panel);border-radius:9px;border:1px solid var(--border);">
+        <span style="font-size:.82rem;font-weight:600;">📅 This Month Expenses</span>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-size:1.2rem;font-weight:900;color:var(--red);">Rs ${monthExp.toLocaleString()}</span>
+      </div>
+    </div>`;
+
+  updateBadges();
+}
+
+/* ══════════════════════════════════════════════════════
+   MEMBERS  — v4.0 (no plan dropdown, manual fee/dates)
+══════════════════════════════════════════════════════ */
+function renderMembersTable(){
+  const members=DB.get('members')||[];const q=(document.getElementById('memberSearch')?.value||'').toLowerCase();
+  const sf=document.getElementById('memberFilter')?.value||'all';
+let list=members.filter(m=>{
+    const st=getMemberStatus(m);
+    const mq=!q||m.name.toLowerCase().includes(q)||m.phone.includes(q)||m.id.includes(q);
+    const ms=sf==='all'||st===sf;
+    return mq&&ms;
+  });
+  list=list.slice().sort((a,b)=>a.name.localeCompare(b.name,'ur',{sensitivity:'base'}));
+  document.getElementById('memberTableTitle').textContent=`Members (${list.length})`;
+  document.getElementById('memberTableBody').innerHTML=`<table><thead><tr><th>Member</th><th>ID / QR</th><th>Phone</th><th>Fee Paid</th><th>Start Date</th><th>Expiry</th><th>Days Left</th><th>Status</th><th>Actions</th></tr></thead><tbody>${list.map(m=>{
+    const st=getMemberStatus(m);const days=daysUntil(m.expiryDate);const pct=Math.max(0,Math.min(100,Math.round(days/30*100)));
+    const feeMsg=encodeURIComponent(applyVars(getTmpl('fee'),m,''));
+    return`<tr style="cursor:pointer;" onclick="openMemberPanel('${m.id}')"><td><div style="display:flex;align-items:center;gap:10px;"><div class="member-av" style="background:${m.color};color:#000;">${getInitials(m.name)}</div><div><div style="font-weight:700;">${m.name}</div><div style="font-size:.7rem;color:var(--muted);">${m.age?m.age+'y':''} ${m.gender?'· '+m.gender:''}</div></div></div></td><td><span style="font-family:'JetBrains Mono',monospace;font-size:.72rem;color:#5a8800;">${m.id}</span><button class="btn btn-xs b-gray" style="margin-left:6px;" onclick="event.stopPropagation();showQR('${m.id}')">QR</button></td><td style="font-family:'JetBrains Mono',monospace;font-size:.75rem;">${m.phone}</td><td style="font-weight:700;color:#5a8800;font-size:.85rem;">Rs ${(m.fee||0).toLocaleString()}<div style="font-size:.65rem;font-weight:400;color:var(--muted);">${m.payMethod||'Cash'}</div></td><td style="font-size:.78rem;">${fmtDate(m.joinDate)}</td><td style="font-size:.78rem;">${m.frozen?'<span style="color:#0369a1;">❄️ Frozen</span>':fmtDate(m.expiryDate)}</td><td><div style="display:flex;align-items:center;gap:8px;"><div class="exp-bar-wrap"><div class="exp-bar" style="width:${m.frozen?100:pct}%;background:${m.frozen?'var(--sky)':days<0?'var(--red)':days<=7?'var(--orange)':'var(--lime2)'}"></div></div><span style="font-size:.72rem;font-weight:700;color:${m.frozen?'#0369a1':days<0?'var(--red)':days<=7?'var(--orange)':'#5a8800'};">${m.frozen?(m.frozenDays||0)+'d':days<0?Math.abs(days)+'d ago':days+'d'}</span></div></td><td><span class="badge ${st==='frozen'?'b-ice':st==='active'?'b-lime':st==='expiring'?'b-orange':'b-red'}">${st==='frozen'?'❄️ frozen':st}</span></td><td onclick="event.stopPropagation()"><div style="display:flex;gap:5px;flex-wrap:wrap;"><a href="https://wa.me/${m.phone.replace(/\D/g,'')}?text=${feeMsg}" target="_blank" class="btn-wa btn-xs">WA</a><button class="btn btn-xs btn-orange" onclick="renewMember('${m.id}')">Renew</button><button class="btn btn-xs btn-lime" onclick="openEditMember('${m.id}')">✏️</button><button class="btn btn-xs" style="background:rgba(59,130,246,.1);color:#1d4ed8;border-color:rgba(59,130,246,.3);" onclick="openReviewModal('${m.id}')">⭐ Review</button><button class="btn btn-xs btn-red" onclick="confirmDelete('${m.id}','${m.name.replace(/'/g,"\\'")}')">🗑</button></div></td></tr>`;
+  }).join('')}</tbody></table>`;
+}
+
+/* Populate Add Member modal */
+function populateMemberModal(){
+  const trainers=DB.get('trainers')||[];
+  const tsel=document.getElementById('am-trainer');if(tsel)tsel.innerHTML='<option value="">No trainer</option>'+trainers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  // Default start = today, end = 1 month from now
+  const today=new Date();
+  document.getElementById('am-startdate').value=today.toISOString().split('T')[0];
+  const nextMonth=new Date(today);nextMonth.setMonth(nextMonth.getMonth()+1);
+  document.getElementById('am-enddate').value=nextMonth.toISOString().split('T')[0];
+  document.getElementById('am-fee').value='';
+  // Live preview
+  ['am-fee','am-startdate','am-enddate'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.addEventListener('input',updateFeePreview);
+  });
+  updateFeePreview();
+}
+
+function updateFeePreview(){
+  const fee=parseInt(document.getElementById('am-fee')?.value)||0;
+  const start=document.getElementById('am-startdate')?.value;
+  const end=document.getElementById('am-enddate')?.value;
+  const prev=document.getElementById('am-fee-preview');if(!prev)return;
+  if(fee>0&&start&&end){
+    const s=new Date(start),e=new Date(end);
+    const days=Math.round((e-s)/(864e5));
+    prev.style.display='block';
+    prev.innerHTML=`✅ Rs ${fee.toLocaleString()} will be recorded to Revenue &nbsp;·&nbsp; ${days>0?days+' days membership':'Check dates'}`;
+  }else{prev.style.display='none';}
+}
+
+/* ══════════════════════════════════════════════════════
+   ADD MEMBER — v4.0
+   No plan dropdown. Fee, start date, end date entered manually.
+   Fee is immediately recorded as a payment entry in Revenue.
+══════════════════════════════════════════════════════ */
+function addMember(){
+  const name=document.getElementById('am-name').value.trim();
+  const phone=document.getElementById('am-phone').value.trim();
+  if(!name||!phone){showToast('Name and phone required!','⚠️');return;}
+
+  const fee=parseInt(document.getElementById('am-fee').value)||0;
+  const startDate=document.getElementById('am-startdate').value;
+  const endDate=document.getElementById('am-enddate').value;
+  const payMethod=document.getElementById('am-paymethod').value;
+
+  if(!startDate||!endDate){showToast('Start aur End date daalein!','⚠️');return;}
+  if(new Date(endDate)<=new Date(startDate)){showToast('End date, start date ke baad honi chahiye!','⚠️');return;}
+
+  const members=DB.get('members')||[];
+  const id='M'+String(members.length+11).padStart(3,'0');
+
+  const newMember={
+    id,name,phone,
+    age:parseInt(document.getElementById('am-age').value)||0,
+    gender:document.getElementById('am-gender').value,
+    // plan field kept empty (not used for new members)
+    plan:'',
+    joinDate:startDate,
+    expiryDate:endDate,
+    fee:fee,
+    payMethod:payMethod,
+    weight:parseFloat(document.getElementById('am-weight').value)||0,
+    height:parseFloat(document.getElementById('am-height').value)||0,
+    goal:document.getElementById('am-goal').value,
+    trainer:document.getElementById('am-trainer').value,
+    color:memberColors[members.length%memberColors.length],
+    status:'active'
+  };
+  members.push(newMember);
+  DB.set('members',members);
+
+  // ✅ AUTO-RECORD FEE INTO REVENUE
+  if(fee>0){
+    const payments=DB.get('payments')||[];
+    payments.push({
+      memberId:id,
+      memberName:name,
+      plan:'Membership Fee',
+      amount:fee,
+      method:payMethod,
+      note:'New join',
+      date:startDate||new Date().toISOString().split('T')[0]
+    });
+    DB.set('payments',payments);
+  }
+
+  closeModal('addMember');
+  renderMembersTable();
+  renderDashboard();
+  updateBadges();
+
+  // Send welcome WhatsApp
+  const fakeM={name,expiryDate:endDate};
+  const tmpl=getTmpl('welcome').replace(/{date}/g,fmtDate(endDate));
+  const msg=encodeURIComponent(applyVars(tmpl,fakeM,''));
+  window.open(`https://wa.me/${phone.replace(/\D/g,'')}?text=${msg}`,'_blank');
+
+  showToast(`${name} add ho gaya! Fee Rs ${fee.toLocaleString()} Revenue mein save! 💪`,'✅');
+}
+
+/* ══════════════════════════════════════════════════════
+   RENEW MEMBERSHIP SYSTEM — v4.1
+   openRenewModal(id)   → opens modal pre-filled for member
+   setRenewDuration(n)  → quick-fill end date (n months from start)
+   updateRenewPreview() → live summary box
+   confirmRenewMember() → saves member, records payment, saves history
+   openRenewHistory(id) → shows all renewals for a member
+   renewMember(id)      → kept as alias (calls openRenewModal)
+══════════════════════════════════════════════════════ */
+function openRenewModal(id){
+  const members=DB.get('members')||[];const m=members.find(x=>x.id===id);if(!m)return;
+  // Member banner
+  document.getElementById('rnw-memberId').value=id;
+  const av=document.getElementById('rnw-av');av.style.background=m.color;av.textContent=getInitials(m.name);
+  document.getElementById('rnw-name').textContent=m.name+' · '+m.id;
+  const days=daysUntil(m.expiryDate);
+  document.getElementById('rnw-prevExpiry').textContent=
+    'Current expiry: '+fmtDate(m.expiryDate)+
+    (days<0?' (Expired '+Math.abs(days)+'d ago)':days===0?' (Expires today)':' ('+days+' days left)');
+  // Default dates: start = today, end = today+1month
+  const today=new Date();
+  const defStart=today.toISOString().split('T')[0];
+  const defEnd=new Date(today.setMonth(today.getMonth()+1)).toISOString().split('T')[0];
+  document.getElementById('rnw-startdate').value=defStart;
+  document.getElementById('rnw-enddate').value=defEnd;
+  document.getElementById('rnw-amount').value='';
+  document.getElementById('rnw-note').value='Renewal';
+  document.getElementById('rnw-paymethod').value='Cash';
+  document.getElementById('rnw-preview').style.display='none';
+  document.getElementById('modal-renewMember').classList.add('open');
+}
+
+/* Quick duration: set end date = start date + n months */
+function setRenewDuration(n){
+  const startVal=document.getElementById('rnw-startdate').value;
+  const base=startVal?new Date(startVal):new Date();
+  const end=new Date(base);end.setMonth(end.getMonth()+n);
+  document.getElementById('rnw-enddate').value=end.toISOString().split('T')[0];
+  updateRenewPreview();
+}
+
+/* Live preview box */
+function updateRenewPreview(){
+  const amount=parseInt(document.getElementById('rnw-amount').value)||0;
+  const start=document.getElementById('rnw-startdate').value;
+  const end=document.getElementById('rnw-enddate').value;
+  const prev=document.getElementById('rnw-preview');
+  if(amount>0&&start&&end&&new Date(end)>new Date(start)){
+    const days=Math.round((new Date(end)-new Date(start))/(864e5));
+    document.getElementById('rnw-previewContent').innerHTML=
+      `<div style="background:var(--card);border-radius:8px;padding:9px;border:1px solid var(--border);"><div style="font-size:.6rem;color:var(--muted);margin-bottom:2px;">💰 Amount</div><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.2rem;font-weight:900;color:#5a8800;">Rs ${amount.toLocaleString()}</div></div>`+
+      `<div style="background:var(--card);border-radius:8px;padding:9px;border:1px solid var(--border);"><div style="font-size:.6rem;color:var(--muted);margin-bottom:2px;">📅 Duration</div><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.2rem;font-weight:900;color:var(--blue);">${days} days</div></div>`+
+      `<div style="background:var(--card);border-radius:8px;padding:9px;border:1px solid var(--border);"><div style="font-size:.6rem;color:var(--muted);margin-bottom:2px;">▶ Start</div><div style="font-size:.82rem;font-weight:700;">${fmtDate(start)}</div></div>`+
+      `<div style="background:var(--card);border-radius:8px;padding:9px;border:1px solid var(--border);"><div style="font-size:.6rem;color:var(--muted);margin-bottom:2px;">⏹ End</div><div style="font-size:.82rem;font-weight:700;">${fmtDate(end)}</div></div>`;
+    prev.style.display='block';
+  }else{prev.style.display='none';}
+}
+
+/* Confirm & save renewal */
+function confirmRenewMember(){
+  const id=document.getElementById('rnw-memberId').value;
+  const amount=parseInt(document.getElementById('rnw-amount').value)||0;
+  const startDate=document.getElementById('rnw-startdate').value;
+  const endDate=document.getElementById('rnw-enddate').value;
+  const payMethod=document.getElementById('rnw-paymethod').value;
+  const note=document.getElementById('rnw-note').value.trim()||'Renewal';
+
+  if(!startDate||!endDate){showToast('Start aur End date daalein!','⚠️');return;}
+  if(new Date(endDate)<=new Date(startDate)){showToast('End date, start date ke baad honi chahiye!','⚠️');return;}
+  if(amount<=0){showToast('Amount daalein (0 se zyada)!','⚠️');return;}
+
+  // 1. Update member expiry & join date
+  const members=DB.get('members')||[];const m=members.find(x=>x.id===id);if(!m)return;
+  m.expiryDate=endDate;
+  m.joinDate=startDate;
+  DB.set('members',members);
+
+  // 2. Record payment → auto-adds to Revenue & Monthly Revenue
+  const payments=DB.get('payments')||[];
+  payments.push({
+    memberId:id,
+    memberName:m.name,
+    plan:'Membership Renewal',
+    amount:amount,
+    method:payMethod,
+    note:note,
+    date:new Date().toISOString().split('T')[0]
+  });
+  DB.set('payments',payments);
+
+  // 3. Save renewal history (linked to member via memberId)
+  const creds=DB.get('credentials');
+  const adminName=(creds&&creds.username)?creds.username:'Admin';
+  const renewals=DB.get('renewalHistory')||[];
+  renewals.push({
+    id:'RNW'+Date.now(),
+    memberId:id,
+    memberName:m.name,
+    amountPaid:amount,
+    payMethod:payMethod,
+    startDate:startDate,
+    endDate:endDate,
+    renewalDate:new Date().toISOString().split('T')[0],
+    adminName:adminName,
+    note:note
+  });
+  DB.set('renewalHistory',renewals);
+
+  closeModal('renewMember');
+
+  // Refresh whichever pages are currently relevant
+  renderMembersTable();
+  renderDashboard();
+  renderExpiryPage && renderExpiryPage();
+  updateBadges();
+
+  showToast(`✅ ${m.name} renewed! Rs ${amount.toLocaleString()} Revenue mein add ho gaya 💰`,'✅');
+}
+
+/* Open renewal history modal for a specific member */
+function openRenewHistory(memberId){
+  const all=DB.get('renewalHistory')||[];
+  const hist=all.filter(r=>r.memberId===memberId).reverse();
+  const members=DB.get('members')||[];const m=members.find(x=>x.id===memberId);
+  const el=document.getElementById('rnw-historyContent');
+  if(!el)return;
+  if(!hist.length){
+    el.innerHTML='<div style="text-align:center;padding:30px;color:var(--muted);">Is member ki koi renewal history nahi hai abhi tak.</div>';
+  }else{
+    const totalPaid=hist.reduce((s,r)=>s+r.amountPaid,0);
+    el.innerHTML=
+      `<div style="background:rgba(136,204,0,.06);border:1px solid rgba(136,204,0,.2);border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.5rem;font-weight:900;color:#5a8800;">Rs ${totalPaid.toLocaleString()}</div><div style="font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;">Total Paid (${hist.length} renewals)</div></div>
+        ${m?`<div style="font-size:.82rem;font-weight:600;color:var(--text);">${m.name}</div>`:''}
+      </div>`+
+      `<div class="tbl-wrap"><table style="min-width:400px;"><thead><tr><th>#</th><th>Amount</th><th>Method</th><th>Start</th><th>End</th><th>Renewed On</th><th>By</th><th>Note</th></tr></thead><tbody>`+
+      hist.map((r,i)=>`<tr>
+        <td style="font-weight:700;color:#5a8800;">${hist.length-i}</td>
+        <td style="font-weight:800;color:#5a8800;">Rs ${r.amountPaid.toLocaleString()}</td>
+        <td><span class="badge b-blue">${r.payMethod}</span></td>
+        <td style="font-size:.75rem;">${fmtDate(r.startDate)}</td>
+        <td style="font-size:.75rem;">${fmtDate(r.endDate)}</td>
+        <td style="font-size:.72rem;font-family:'JetBrains Mono',monospace;">${fmtDate(r.renewalDate)}</td>
+        <td style="font-size:.75rem;color:var(--muted);">${r.adminName||'Admin'}</td>
+        <td style="font-size:.72rem;color:var(--muted);">${r.note||'—'}</td>
+      </tr>`).join('')+
+      `</tbody></table></div>`;
+  }
+  document.getElementById('modal-renewHistory').classList.add('open');
+}
+
+/* Backward-compat alias — all old onclick="renewMember(id)" calls still work */
+function renewMember(id){ openRenewModal(id); }
+
+/* MEMBER PANEL */
+function openMemberPanel(id){
+  const m=(DB.get('members')||[]).find(x=>x.id===id);if(!m)return;
+  const trainer=getTrainer(m.trainer);
+  const status=getMemberStatus(m);const days=daysUntil(m.expiryDate);
+  document.getElementById('mp-av').style.background=m.color;document.getElementById('mp-av').style.color='#000';document.getElementById('mp-av').textContent=getInitials(m.name);
+  document.getElementById('mp-name').textContent=m.name;document.getElementById('mp-id').textContent=m.id+' · '+(m.age?m.age+'y':'')+(m.gender?' · '+m.gender:'');
+  const statusBadge=status==='frozen'?'<span class="badge b-blue">❄️ Frozen</span>':status==='active'?'<span class="badge b-lime">active</span>':status==='expiring'?'<span class="badge b-orange">expiring</span>':'<span class="badge b-red">expired</span>';
+  document.getElementById('mp-status').innerHTML=statusBadge+(m.frozen?` <span style="font-size:.7rem;color:#1d4ed8;margin-left:6px;">Remaining: ${m.frozenDays||0}d</span>`:'');
+  document.getElementById('mp-qr').innerHTML=`<button class="btn btn-lime" style="width:100%;margin-bottom:8px;" onclick="showQR('${m.id}')">📲 Show QR Card</button>`;
+  const expiryLine=m.frozen
+    ?`<span style="color:#1d4ed8;font-weight:700;">❄️ Frozen — ${m.frozenDays||0} days remaining</span> <span style="font-size:.7rem;color:var(--muted);">(paused on ${fmtDate(m.frozenOn)})</span>`
+    :fmtDate(m.expiryDate)+' ('+Math.abs(days)+(days<0?' days ago':' days left')+')';
+  document.getElementById('mp-fields').innerHTML=[
+    ['Fee Paid',`<span style="color:#5a8800;font-weight:800;">Rs ${(m.fee||0).toLocaleString()}</span> <span style="font-size:.7rem;color:var(--muted);">(${m.payMethod||'Cash'})</span>`],
+    ['Phone',m.phone],
+    ['Start Date',fmtDate(m.joinDate)],
+    ['Expiry / Status',expiryLine],
+    ['Goal',m.goal||'—'],
+    ['Trainer',trainer?trainer.name:'Self-training'],
+    ['Weight / Height',(m.weight||'—')+'kg / '+(m.height||'—')+'cm'],
+    ['BMI',(m.weight&&m.height?Math.round(m.weight/(m.height/100)**2):'—')]
+  ].map(([l,v])=>`<div class="mp-field"><div class="mp-label">${l}</div><div class="mp-value">${v}</div></div>`).join('');
+  const waMsg=encodeURIComponent(applyVars(getTmpl('fee'),m,''));
+  const rnwCount=(DB.get('renewalHistory')||[]).filter(r=>r.memberId===m.id).length;
+  const freezeBtn=m.frozen
+    ?`<button class="btn btn-lime" onclick="resumeMembership('${m.id}')">▶️ Resume Membership</button>`
+    :`<button class="btn" style="background:rgba(59,130,246,.08);color:#1d4ed8;border-color:rgba(59,130,246,.25);" onclick="pauseMembership('${m.id}')">❄️ Pause / Freeze Membership</button>`;
+  document.getElementById('mp-actions').innerHTML=
+    `<a href="https://wa.me/${m.phone.replace(/\D/g,'')}?text=${waMsg}" target="_blank" class="btn-wa" style="justify-content:center;padding:10px;">💬 Send WhatsApp Message</a>`+
+    `<button class="btn btn-orange" onclick="openRenewModal('${m.id}')">🔄 Renew Membership</button>`+
+    freezeBtn+
+    `<button class="btn" style="background:rgba(59,130,246,.08);color:#1d4ed8;border-color:rgba(59,130,246,.25);" onclick="openRenewHistory('${m.id}')">📋 Renewal History ${rnwCount>0?'<span style=\'font-size:.7rem;background:#1d4ed8;color:#fff;padding:1px 7px;border-radius:100px;margin-left:4px;\'>'+rnwCount+'</span>':''}</button>`+
+    `<button class="btn" onclick="showQR('${m.id}')">📲 View / Print QR</button>`+
+    `<button class="btn btn-red" onclick="confirmDelete('${m.id}','${m.name.replace(/'/g,"\\'")}');closePanel()">🗑️ Delete Member</button>`;
+  document.getElementById('memberPanel').classList.add('open');
+}
+function closePanel(){document.getElementById('memberPanel').classList.remove('open');}
+
+function showQR(id){
+  const m=(DB.get('members')||[]).find(x=>x.id===id);if(!m)return;
+  const days=daysUntil(m.expiryDate);
+  document.getElementById('qrDisplay').innerHTML=genQRSVG(m.id);
+  document.getElementById('qrName').textContent=m.name;document.getElementById('qrId').textContent=m.id+' · Rs '+(m.fee||0).toLocaleString();
+  document.getElementById('qrExpiry').textContent='Expiry: '+fmtDate(m.expiryDate)+' · '+Math.abs(days)+(days<0?' days expired':' days left');
+  document.getElementById('qrModal').classList.add('open');
+}
+function genQRSVG(id){
+  const seed=id.split('').reduce((a,c)=>a+c.charCodeAt(0),0);const rng=(s)=>{s=Math.sin(s)*10000;return s-Math.floor(s);};
+  let cells='';for(let r=0;r<9;r++)for(let c=0;c<9;c++){const on=r<3&&c<3||r<3&&c>5||r>5&&c<3||(rng(seed+r*9+c)>0.45);if(on)cells+=`<rect x="${c*20+10}" y="${r*20+10}" width="18" height="18" fill="#111"/>`;}
+  return`<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"><rect width="200" height="200" fill="white"/><rect x="5" y="5" width="60" height="60" fill="none" stroke="#111" stroke-width="4"/><rect x="15" y="15" width="40" height="40" fill="#111"/><rect x="135" y="5" width="60" height="60" fill="none" stroke="#111" stroke-width="4"/><rect x="145" y="15" width="40" height="40" fill="#111"/><rect x="5" y="135" width="60" height="60" fill="none" stroke="#111" stroke-width="4"/><rect x="15" y="145" width="40" height="40" fill="#111"/>${cells}<text x="100" y="192" text-anchor="middle" font-size="8" font-family="monospace" fill="#555">${id}</text></svg>`;
+}
+function closeQR(){document.getElementById('qrModal').classList.remove('open');}
+function printQR(){window.print();}
+
+/* ATTENDANCE */
+let scanIdx=0;
+function simulateScan(){const members=DB.get('members')||[];const active=members.filter(m=>getMemberStatus(m)==='active');if(!active.length){showToast('No active members!','⚠️');return;}const m=active[scanIdx%active.length];scanIdx++;doCheckin(m);}
+function manualCheckin(){const sel=document.getElementById('manualCheckinSelect');const id=sel.value;if(!id)return;const m=(DB.get('members')||[]).find(x=>x.id===id);if(m)doCheckin(m);}
+function doCheckin(m){
+  const status=getMemberStatus(m);const att=DB.get('attendance')||[];const already=att.find(a=>a.memberId===m.id&&a.date===todayStr());const result=document.getElementById('scanResultCard');
+  if(status==='expired'){document.getElementById('scanResultIcon').textContent='❌';document.getElementById('scanResultName').textContent=m.name;document.getElementById('scanResultDetail').textContent='Membership EXPIRED!';result.style.borderColor='rgba(255,59,59,.4)';}
+  else if(already){document.getElementById('scanResultIcon').textContent='⚠️';document.getElementById('scanResultName').textContent=m.name;document.getElementById('scanResultDetail').textContent='Already checked in at '+already.time;result.style.borderColor='rgba(255,107,0,.4)';}
+  else{const time=new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true});att.push({memberId:m.id,memberName:m.name,time,date:todayStr(),type:'check-in'});DB.set('attendance',att);document.getElementById('scanResultIcon').textContent='✅';document.getElementById('scanResultName').textContent=m.name;document.getElementById('scanResultDetail').textContent='Checked in at '+time+' · Fee: Rs '+(m.fee||0).toLocaleString();result.style.borderColor='rgba(136,204,0,.4)';showToast(m.name+' checked in! 💪');}
+  result.style.display='block';renderAttendancePage();renderDashboard();
+}
+function renderAttendancePage(){
+  const att=DB.get('attendance')||[];const todayAtt=att.filter(a=>a.date===todayStr()).reverse();
+  document.getElementById('attCount').textContent=todayAtt.length;
+  const members=DB.get('members')||[];const sel=document.getElementById('manualCheckinSelect');
+  if(sel)sel.innerHTML='<option value="">Select member...</option>'+members.filter(m=>getMemberStatus(m)!=='expired').map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  document.getElementById('todayAttendance').innerHTML=todayAtt.length?todayAtt.map(a=>`<div class="att-item"><div class="att-time">${a.time}</div><div class="att-name">${a.memberName}</div><span class="badge b-lime">✅</span></div>`).join(''):`<div style="text-align:center;padding:24px;color:var(--muted);">No check-ins today.</div>`;
+  const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];const counts=[8,12,9,15,11,18,todayAtt.length];const maxC=Math.max(...counts,1);
+  document.getElementById('weeklyAttTrend').innerHTML=`<div style="display:flex;align-items:flex-end;gap:8px;height:80px;padding-top:10px;">${days.map((d,i)=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;"><div style="width:100%;border-radius:4px 4px 0 0;background:${i===6?'var(--lime2)':'rgba(136,204,0,.2)'};height:${Math.round(counts[i]/maxC*100)}%;"></div><div style="font-size:.65rem;color:var(--muted);font-weight:600;">${d}</div><div style="font-size:.62rem;color:${i===6?'#5a8800':'var(--muted2)'};">${counts[i]}</div></div>`).join('')}</div>`;
+}
+
+/* EXPIRY ALERTS */
+let expiryTab='today';
+function filterExpiry(tab,btn){expiryTab=tab;document.querySelectorAll('#page-expiry .tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');renderExpiryPage();}
+function renderExpiryPage(){
+  const members=DB.get('members')||[];
+  let list=members.filter(m=>{const d=daysUntil(m.expiryDate);if(expiryTab==='today')return d<=0&&d>=-3;if(expiryTab==='3days')return d>0&&d<=3;if(expiryTab==='week')return d>3&&d<=7;return d<=7;}).sort((a,b)=>daysUntil(a.expiryDate)-daysUntil(b.expiryDate));
+  document.getElementById('expiryList').innerHTML=list.length?list.map(m=>{
+    const d=daysUntil(m.expiryDate);const cls=d<0?'expiry-today':d<=3?'expiry-soon':'expiry-week';const clr=d<0?'var(--red)':d<=3?'var(--orange)':'#a07000';
+    const expiryMsg=encodeURIComponent(applyVars(getTmpl('expiry'),m,''));
+    const feeMsg=encodeURIComponent(applyVars(getTmpl('fee'),m,''));
+    return`<div class="expiry-item ${cls}"><div class="member-av" style="background:${m.color};color:#000;width:40px;height:40px;">${getInitials(m.name)}</div><div style="flex:1;min-width:0;"><div style="display:flex;align-items:center;gap:8px;margin-bottom:2px;"><span style="font-weight:700;font-size:.9rem;">${m.name}</span><span class="exp-days" style="color:${clr};font-size:1rem;">${d<0?Math.abs(d)+'d ago':d+'d'}</span></div><div style="font-size:.72rem;color:var(--muted);">${m.phone} · Fee: Rs ${(m.fee||0).toLocaleString()} · Exp: ${fmtDate(m.expiryDate)}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><a href="https://wa.me/${m.phone.replace(/\D/g,'')}?text=${expiryMsg}" target="_blank" class="btn-wa">⏰ Expiry</a><a href="https://wa.me/${m.phone.replace(/\D/g,'')}?text=${feeMsg}" target="_blank" class="btn-wa">💰 Fee</a><button class="btn btn-xs btn-orange" onclick="renewMember('${m.id}');renderExpiryPage();">Renew</button></div></div>`;
+  }).join(''):`<div style="text-align:center;padding:40px;color:var(--muted);">🎉 No members in this category!</div>`;
+}
+function sendBulkWA(){
+  const members=DB.get('members')||[];const soon=members.filter(m=>daysUntil(m.expiryDate)<=7);
+  if(!soon.length){showToast('No expiring members!','⚠️');return;}
+  showToast('Opening WA for '+soon.length+' members...','📲');
+  soon.forEach((m,i)=>setTimeout(()=>{const msg=encodeURIComponent(applyVars(getTmpl('expiry'),m,''));window.open(`https://wa.me/${m.phone.replace(/\D/g,'')}?text=${msg}`,'_blank');},i*800));
+}
+
+/* TRAINERS */
+function renderTrainers(){
+  const trainers=DB.get('trainers')||[];const members=DB.get('members')||[];
+  document.getElementById('trainersGrid').innerHTML=trainers.map(t=>{const tM=members.filter(m=>m.trainer===t.id).length;return`<div class="trainer-card"><div class="trainer-av" style="background:${t.color};">${getInitials(t.name)}</div><div class="trainer-name">${t.name}</div><div class="trainer-spec">${t.spec}</div><div style="font-size:.7rem;color:var(--muted);margin-top:3px;">${t.exp}</div><div class="trainer-stats"><div class="tstat"><div class="tstat-val">${tM}</div><div class="tstat-lbl">Clients</div></div><div class="tstat"><div class="tstat-val">${t.maxClients}</div><div class="tstat-lbl">Max</div></div><div class="tstat"><div class="tstat-val">Rs${Math.round(t.salary/1000)}K</div><div class="tstat-lbl">Salary</div></div></div><div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;"><a href="https://wa.me/${t.phone.replace(/\D/g,'')}" target="_blank" class="btn-wa" style="justify-content:center;">💬 WhatsApp</a><div style="display:flex;gap:6px;"><button class="btn btn-sm btn-lime" style="flex:1;" onclick="openEditTrainer('${t.id}')">✏️ Edit</button><button class="btn btn-sm btn-red" style="flex:1;" onclick="deleteTrainer('${t.id}','${t.name.replace(/'/g,"\\'")}')">🗑 Delete</button></div></div></div>`;}).join('');
+  document.getElementById('trainerSchedule').innerHTML=trainers.map(t=>`<tr><td><div style="display:flex;align-items:center;gap:8px;"><div style="width:22px;height:22px;border-radius:50%;background:${t.color};display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:800;color:#000;">${t.name[0]}</div><b>${t.name}</b></div></td>${(t.schedule||['Morning','Morning','Morning','Morning','Morning','Morning','Off']).map((s,i)=>`<td><select class="form-input" style="padding:3px 6px;font-size:.65rem;width:80px;" onchange="updateSchedule('${t.id}',${i},this.value)"><option ${s==='Morning'?'selected':''}>Morning</option><option ${s==='Evening'?'selected':''}>Evening</option><option ${s==='Off'?'selected':''}>Off</option></select></td>`).join('')}</tr>`).join('');
+}
+function updateSchedule(tid,di,val){const trainers=DB.get('trainers')||[];const t=trainers.find(x=>x.id===tid);if(!t)return;t.schedule[di]=val;DB.set('trainers',trainers);showToast('Schedule updated!','✅');}
+function deleteTrainer(id,name){if(!confirm(`"${name}" delete?`))return;let trainers=DB.get('trainers')||[];trainers=trainers.filter(t=>t.id!==id);DB.set('trainers',trainers);let members=DB.get('members')||[];members.forEach(m=>{if(m.trainer===id)m.trainer='';});DB.set('members',members);renderTrainers();showToast(name+' deleted!','🗑️');}
+function openEditTrainer(id){const t=(DB.get('trainers')||[]).find(x=>x.id===id);if(!t)return;document.getElementById('et-id').value=t.id;document.getElementById('et-name').value=t.name;document.getElementById('et-phone').value=t.phone;document.getElementById('et-spec').value=t.spec;document.getElementById('et-exp').value=t.exp;document.getElementById('et-salary').value=t.salary;document.getElementById('et-max').value=t.maxClients;document.getElementById('modal-editTrainer').classList.add('open');}
+function saveEditTrainer(){const trainers=DB.get('trainers')||[];const id=document.getElementById('et-id').value;const t=trainers.find(x=>x.id===id);if(!t)return;t.name=document.getElementById('et-name').value.trim();t.phone=document.getElementById('et-phone').value.trim();t.spec=document.getElementById('et-spec').value.trim();t.exp=document.getElementById('et-exp').value.trim();t.salary=parseInt(document.getElementById('et-salary').value)||t.salary;t.maxClients=parseInt(document.getElementById('et-max').value)||t.maxClients;DB.set('trainers',trainers);closeModal('editTrainer');renderTrainers();showToast('Trainer updated!','✅');}
+function addTrainer(){const trainers=DB.get('trainers')||[];const colors=['#88CC00','#FF6B00','#3B82F6','#F5C842','#FF3B3B'];const name=document.getElementById('at-name').value.trim();if(!name){showToast('Name required!','⚠️');return;}trainers.push({id:'t'+Date.now(),name,phone:document.getElementById('at-phone').value.trim(),spec:document.getElementById('at-spec').value.trim(),exp:document.getElementById('at-exp').value.trim(),salary:parseInt(document.getElementById('at-salary').value)||30000,clients:0,maxClients:parseInt(document.getElementById('at-max').value)||20,color:colors[trainers.length%colors.length],schedule:['Morning','Morning','Morning','Morning','Morning','Morning','Off']});DB.set('trainers',trainers);closeModal('addTrainer');renderTrainers();showToast('Trainer added!');}
+
+/* PLANS */
+function renderPlans(){
+  const plans=DB.get('plans')||[];const members=DB.get('members')||[];
+  document.getElementById('plansGrid').innerHTML=plans.map(p=>{const cnt=members.filter(m=>m.plan===p.id).length;return`<div class="plan-card ${cnt>3?'featured':''}"><div class="plan-name" style="color:${p.color};">${p.name}</div><div class="plan-price" style="color:${p.color};">Rs ${p.price.toLocaleString()}</div><div class="plan-period">${p.duration} month${p.duration>1?'s':''} · ${cnt} enrolled</div><div class="plan-features">${(p.features||[]).map(f=>`<div class="pf"><span class="pf-check">✓</span>${f}</div>`).join('')}</div><div style="display:flex;gap:6px;margin-top:12px;"><button class="btn btn-sm btn-lime" style="flex:1;" onclick="openEditPlan('${p.id}')">✏️ Edit</button><button class="btn btn-sm btn-red" style="flex:1;" onclick="deletePlan('${p.id}','${p.name.replace(/'/g,"\\'")}')">🗑 Delete</button></div></div>`;}).join('');
+  document.getElementById('planPerformance').innerHTML=`<table><thead><tr><th>Plan</th><th>Duration</th><th>Price</th><th>Members</th><th>Actions</th></tr></thead><tbody>${plans.map(p=>{const cnt=members.filter(m=>m.plan===p.id).length;return`<tr><td style="font-weight:700;color:${p.color};">${p.name}</td><td>${p.duration}mo</td><td>Rs ${p.price.toLocaleString()}</td><td style="font-weight:700;">${cnt}</td><td><div style="display:flex;gap:4px;"><button class="btn btn-xs btn-lime" onclick="openEditPlan('${p.id}')">✏️</button><button class="btn btn-xs btn-red" onclick="deletePlan('${p.id}','${p.name.replace(/'/g,"\\'")}')">🗑</button></div></td></tr>`;}).join('')}</tbody></table>`;
+}
+function openEditPlan(id){const p=(DB.get('plans')||[]).find(x=>x.id===id);if(!p)return;document.getElementById('ep-id').value=p.id;document.getElementById('ep-name').value=p.name;document.getElementById('ep-dur').value=p.duration;document.getElementById('ep-price').value=p.price;document.getElementById('ep-color').value=p.color;document.getElementById('ep-features').value=(p.features||[]).join('\n');document.getElementById('modal-editPlan').classList.add('open');}
+function saveEditPlan(){const plans=DB.get('plans')||[];const id=document.getElementById('ep-id').value;const p=plans.find(x=>x.id===id);if(!p)return;p.name=document.getElementById('ep-name').value.trim();p.duration=parseInt(document.getElementById('ep-dur').value)||1;p.price=parseInt(document.getElementById('ep-price').value)||0;p.color=document.getElementById('ep-color').value;p.features=document.getElementById('ep-features').value.split('\n').filter(Boolean);DB.set('plans',plans);closeModal('editPlan');renderPlans();showToast('Plan updated!','✅');}
+function deletePlan(id,name){if(!confirm(`"${name}" delete?`))return;let plans=DB.get('plans')||[];plans=plans.filter(p=>p.id!==id);DB.set('plans',plans);renderPlans();showToast(name+' deleted!','🗑️');}
+function addPlan(){const plans=DB.get('plans')||[];const name=document.getElementById('ap-name').value.trim();if(!name){showToast('Plan name required!','⚠️');return;}plans.push({id:'p'+Date.now(),name,duration:parseInt(document.getElementById('ap-dur').value)||1,price:parseInt(document.getElementById('ap-price').value)||0,color:document.getElementById('ap-color').value,features:document.getElementById('ap-features').value.split('\n').filter(Boolean),members:0});DB.set('plans',plans);closeModal('addPlan');renderPlans();showToast('Plan added!');}
+
+/* EQUIPMENT */
+function renderEquipment(){
+  const equip=DB.get('equipment')||[];
+  document.getElementById('equipList').innerHTML=equip.length?equip.map(e=>`<div class="equip-row"><div><div class="equip-name">${e.name}</div><div class="equip-cat">${e.brand} · ${e.cat}</div></div><div class="equip-status"><div class="eq-dot ${e.cond==='ok'?'eq-ok':e.cond==='repair'?'eq-repair':'eq-broken'}"></div><span style="font-size:.75rem;font-weight:600;color:${e.cond==='ok'?'#5a8800':e.cond==='repair'?'var(--orange)':'var(--red)'};">${e.cond==='ok'?'Working':e.cond==='repair'?'Repair':'Broken'}</span><button class="btn btn-xs btn-lime" onclick="openEditEquip('${e.id}')">✏️</button><button class="btn btn-xs btn-red" onclick="deleteEquip('${e.id}','${e.name.replace(/'/g,"\\'")}')">🗑</button></div></div>`).join(''):`<div style="text-align:center;padding:20px;color:var(--muted);">Koi equipment nahi.</div>`;
+  document.getElementById('maintSchedule').innerHTML=equip.map(e=>{const d=daysUntil(e.nextMaint||new Date().toISOString().split('T')[0]);return`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);"><span style="font-size:.82rem;font-weight:600;">${e.name}</span><span style="font-size:.72rem;font-weight:700;color:${d<0?'var(--red)':d<=7?'var(--orange)':'#5a8800'};">${d<0?'Overdue!':d+'d'}</span></div>`;}).join('');
+}
+function openEditEquip(id){const e=(DB.get('equipment')||[]).find(x=>x.id===id);if(!e)return;document.getElementById('ee-id').value=e.id;document.getElementById('ee-name').value=e.name;document.getElementById('ee-brand').value=e.brand;document.getElementById('ee-cat').value=e.cat;document.getElementById('ee-cond').value=e.cond;document.getElementById('ee-maint').value=e.nextMaint||'';document.getElementById('modal-editEquip').classList.add('open');}
+function saveEditEquip(){const equip=DB.get('equipment')||[];const id=document.getElementById('ee-id').value;const e=equip.find(x=>x.id===id);if(!e)return;e.name=document.getElementById('ee-name').value.trim();e.brand=document.getElementById('ee-brand').value.trim();e.cat=document.getElementById('ee-cat').value;e.cond=document.getElementById('ee-cond').value;e.nextMaint=document.getElementById('ee-maint').value;DB.set('equipment',equip);closeModal('editEquip');renderEquipment();showToast('Equipment updated!','✅');}
+function deleteEquip(id,name){if(!confirm(`"${name}" delete?`))return;let equip=DB.get('equipment')||[];equip=equip.filter(e=>e.id!==id);DB.set('equipment',equip);renderEquipment();showToast(name+' deleted!','🗑️');}
+function addEquip(){const equip=DB.get('equipment')||[];const name=document.getElementById('eq-name').value.trim();if(!name){showToast('Equipment name required!','⚠️');return;}const nxt=new Date();nxt.setDate(nxt.getDate()+30);equip.push({id:'e'+Date.now(),name,brand:document.getElementById('eq-brand').value.trim(),cat:document.getElementById('eq-cat').value,cond:document.getElementById('eq-cond').value,nextMaint:nxt.toISOString().split('T')[0]});DB.set('equipment',equip);closeModal('addEquip');renderEquipment();showToast('Equipment added!');}
+
+/* DIET */
+const _dDiet={bulking:{title:'💪 Bulking Diet Plan',cals:3200,meals:[{id:'d1',name:'Breakfast (7 AM)',macros:'P:35g C:65g F:18g',items:'6 egg whites + 2 whole eggs\n1 cup oatmeal with banana\n1 glass whole milk\nMultivitamin'},{id:'d2',name:'Mid-Morning (10 AM)',macros:'P:30g C:40g F:5g',items:'Protein shake (2 scoops)\n1 banana\n5 almonds'},{id:'d3',name:'Lunch (1 PM)',macros:'P:45g C:80g F:20g',items:'200g chicken breast\n2 cups basmati rice\nMixed vegetables'},{id:'d4',name:'Pre-Workout (4 PM)',macros:'P:25g C:45g F:8g',items:'Peanut butter sandwich\n1 apple\nCreatine 5g'},{id:'d5',name:'Post-Workout (7 PM)',macros:'P:40g C:60g F:5g',items:'Protein shake\n2 bananas'},{id:'d6',name:'Dinner (9 PM)',macros:'P:40g C:50g F:15g',items:'200g beef/mutton\nSweet potato\nSalad'}]},cutting:{title:'🔥 Cutting / Fat Loss Diet',cals:2000,meals:[{id:'dc1',name:'Breakfast (7 AM)',macros:'P:35g C:30g F:10g',items:'6 egg whites\n1 slice whole wheat toast\nGreen tea'},{id:'dc2',name:'Lunch (1 PM)',macros:'P:40g C:35g F:8g',items:'200g grilled chicken\n1 cup brown rice\nSalad'},{id:'dc3',name:'Dinner (9 PM)',macros:'P:35g C:20g F:10g',items:'200g fish/tuna\nSteamed vegetables'}]},maintenance:{title:'⚖ Maintenance Diet',cals:2500,meals:[{id:'dm1',name:'Breakfast',macros:'P:30g C:50g F:15g',items:'3 eggs + oatmeal\nFruit'},{id:'dm2',name:'Lunch',macros:'P:40g C:60g F:12g',items:'150g chicken\n1.5 cups rice\nVegetables'},{id:'dm3',name:'Dinner',macros:'P:35g C:40g F:10g',items:'150g protein\nMixed grains'}]},vegetarian:{title:'🥗 Vegetarian Plan',cals:2200,meals:[{id:'dv1',name:'Breakfast',macros:'P:25g C:55g F:12g',items:'Paneer omelette\nOatmeal with nuts'},{id:'dv2',name:'Lunch',macros:'P:35g C:70g F:10g',items:'Dal + rice\nSoya chunks curry'},{id:'dv3',name:'Dinner',macros:'P:30g C:45g F:8g',items:'Chickpeas curry\n2 rotis'}]}};
+const _dWrkt={beginner:{title:'🟢 Beginner Program (3 days/week)',days:[{id:'wb1',day:'Day 1 — Full Body A',exs:[['Squat','3×10','Barbell'],['Bench Press','3×10','Barbell'],['Lat Pulldown','3×10','Cable'],['Plank','3×30s','Bodyweight']]},{id:'wb2',day:'Day 2 — Full Body B',exs:[['Deadlift','3×8','Barbell'],['Incline DB Press','3×10','Dumbbell'],['Cable Row','3×10','Cable'],['Leg Raise','3×15','Hanging']]},{id:'wb3',day:'Day 3 — Full Body C',exs:[['Leg Press','3×12','Machine'],['DB Flyes','3×12','Dumbbell'],['Face Pull','3×15','Cable'],['Russian Twist','3×20','Bodyweight']]}]},intermediate:{title:'🟡 Intermediate Program (4 days/week)',days:[{id:'wi1',day:'Day 1 — Chest + Triceps',exs:[['Barbell Bench Press','4×8','Compound'],['Incline DB Press','3×10','Hypertrophy'],['Cable Flyes','3×12','Isolation'],['Skull Crushers','3×10','Barbell']]},{id:'wi2',day:'Day 2 — Back + Biceps',exs:[['Deadlift','4×5','Compound'],['Pull-ups','3×8','Compound'],['EZ Bar Curl','3×10','Isolation']]},{id:'wi3',day:'Day 3 — Legs',exs:[['Barbell Squat','4×8','Compound'],['Romanian Deadlift','3×10','Hamstrings'],['Leg Press','3×12','Quad']]},{id:'wi4',day:'Day 4 — Shoulders + Core',exs:[['Overhead Press','4×8','Compound'],['Lateral Raises','3×15','Isolation'],['Ab Circuit','3 rounds','Core']]}]},advanced:{title:'🔴 Advanced 5-Day PPL Split',days:[{id:'wa1',day:'Push Day',exs:[['Flat Barbell Press','5×5','Heavy'],['Overhead Press','4×6','Heavy'],['Incline DB Press','4×8','Hypertrophy']]},{id:'wa2',day:'Pull Day',exs:[['Weighted Pull-ups','5×5','Compound'],['Barbell Row','4×6','Heavy'],['Barbell Curl','4×8','Biceps']]},{id:'wa3',day:'Leg Day',exs:[['Squat','5×5','Heavy'],['Hack Squat','4×8','Quad'],['Leg Curl','4×10','Hamstring']]}]},cardio:{title:'❤ Cardio & HIIT',days:[{id:'wc1',day:'HIIT (20 min)',exs:[['Sprint on Treadmill','8×30s/30s','High Intensity'],['Jump Rope','3×2 min','Conditioning']]},{id:'wc2',day:'Steady State (45 min)',exs:[['Treadmill Incline Walk','30 min','Fat Burn'],['Stationary Bike','15 min','Cool Down']]}]}};
+function getDiet(){return DB.get('dietPlans')||JSON.parse(JSON.stringify(_dDiet));}
+function getWrkt(){return DB.get('workoutPlans')||JSON.parse(JSON.stringify(_dWrkt));}
+let _cDietTab='bulking',_cWrktTab='beginner';
+function switchDietTab(tab,btn){_cDietTab=tab;document.querySelectorAll('#page-diet .tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');renderDiet(tab);}
+function switchWorkoutTab(tab,btn){_cWrktTab=tab;document.querySelectorAll('#page-workout .tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');renderWorkout(tab);}
+function renderDiet(tab){
+  const plans=getDiet();const d=plans[tab];
+  document.getElementById('dietContent').innerHTML=`<div><div class="card" style="margin-bottom:0;"><div class="card-head"><div class="card-title">${d.title}</div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="badge b-lime">${d.cals} kcal/day</span><button class="btn btn-xs btn-lime" onclick="openDietMeta('${tab}')">✏️ Edit</button><button class="btn btn-xs btn-lime" onclick="openAddMeal('${tab}')">+ Meal</button></div></div><div class="card-body">${d.meals.map(m=>`<div class="meal-card"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;"><div class="meal-name" style="margin-bottom:0;">${m.name}</div><div style="display:flex;gap:4px;"><button class="btn btn-xs btn-lime" onclick="openEditMeal('${tab}','${m.id}')">✏️</button><button class="btn btn-xs btn-red" onclick="deleteMeal('${tab}','${m.id}')">🗑</button></div></div><div class="macro-pills" style="margin-bottom:8px;">${m.macros.split(' ').map(p=>`<span class="macro ${p.startsWith('P')?'m-p':p.startsWith('C')?'m-c':'m-f'}">${p}</span>`).join('')}</div><ul style="padding-left:16px;">${(m.items||'').split('\n').filter(Boolean).map(i=>`<li style="font-size:.8rem;color:var(--muted);margin-bottom:3px;">${i}</li>`).join('')}</ul></div>`).join('')}</div></div></div><div><div class="card"><div class="card-head"><div class="card-title">💊 Supplement Stack</div></div><div class="card-body">${[['Whey Protein','Post-workout','Essential'],['Creatine 5g','Pre-workout','For strength'],['Multivitamin','Morning','Daily'],['Omega-3','With meals','Recovery'],['BCAA','During workout','Optional']].map(([s,t,imp])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);"><div><div style="font-weight:600;font-size:.85rem;">${s}</div><div style="font-size:.7rem;color:var(--muted);">${t}</div></div><span class="badge ${imp==='Essential'?'b-lime':imp==='Daily'?'b-blue':'b-gray'}">${imp}</span></div>`).join('')}</div></div></div>`;
+}
+function openDietMeta(tab){const d=getDiet()[tab];document.getElementById('dm-tab').value=tab;document.getElementById('dm-title').value=d.title;document.getElementById('dm-cals').value=d.cals;document.getElementById('modal-dietMeta').classList.add('open');}
+function saveDietMeta(){const plans=getDiet();const tab=document.getElementById('dm-tab').value;plans[tab].title=document.getElementById('dm-title').value.trim()||plans[tab].title;plans[tab].cals=parseInt(document.getElementById('dm-cals').value)||plans[tab].cals;DB.set('dietPlans',plans);closeModal('dietMeta');renderDiet(tab);showToast('Updated!','✅');}
+function openAddMeal(tab){document.getElementById('aml-tab').value=tab;document.getElementById('aml-name').value='';document.getElementById('aml-macros').value='P:0g C:0g F:0g';document.getElementById('aml-items').value='';document.getElementById('modal-addMeal').classList.add('open');}
+function saveAddMeal(){const name=document.getElementById('aml-name').value.trim();if(!name){showToast('Meal naam daalein!','⚠️');return;}const plans=getDiet();const tab=document.getElementById('aml-tab').value;plans[tab].meals.push({id:'m'+Date.now(),name,macros:document.getElementById('aml-macros').value.trim(),items:document.getElementById('aml-items').value.trim()});DB.set('dietPlans',plans);closeModal('addMeal');renderDiet(tab);showToast('Meal added!','✅');}
+function openEditMeal(tab,id){const plans=getDiet();const m=plans[tab].meals.find(x=>x.id===id);if(!m)return;document.getElementById('eml-tab').value=tab;document.getElementById('eml-id').value=id;document.getElementById('eml-name').value=m.name;document.getElementById('eml-macros').value=m.macros;document.getElementById('eml-items').value=m.items||'';document.getElementById('modal-editMeal').classList.add('open');}
+function saveEditMeal(){const plans=getDiet();const tab=document.getElementById('eml-tab').value;const id=document.getElementById('eml-id').value;const m=plans[tab].meals.find(x=>x.id===id);if(!m)return;m.name=document.getElementById('eml-name').value.trim()||m.name;m.macros=document.getElementById('eml-macros').value.trim();m.items=document.getElementById('eml-items').value.trim();DB.set('dietPlans',plans);closeModal('editMeal');renderDiet(tab);showToast('Updated!','✅');}
+function deleteMeal(tab,id){if(!confirm('Delete?'))return;const plans=getDiet();plans[tab].meals=plans[tab].meals.filter(m=>m.id!==id);DB.set('dietPlans',plans);renderDiet(tab);showToast('Deleted!','🗑️');}
+function renderWorkout(tab){
+  const plans=getWrkt();const w=plans[tab];
+  document.getElementById('workoutContent').innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;"><span style="font-size:.85rem;color:var(--muted);">${w.title}</span><div style="display:flex;gap:6px;"><button class="btn btn-xs btn-lime" onclick="openWrktMeta('${tab}')">✏️ Edit Title</button><button class="btn btn-xs btn-lime" onclick="openAddDay('${tab}')">+ Add Day</button></div></div><div class="grid-${w.days.length>=3?'3':'2'}">${w.days.map(d=>`<div class="card" style="margin-bottom:0;"><div class="card-head" style="gap:4px;"><div class="card-title" style="font-size:.75rem;">${d.day}</div><div style="display:flex;gap:4px;flex-shrink:0;"><button class="btn btn-xs btn-lime" onclick="openEditDay('${tab}','${d.id}')">✏️</button><button class="btn btn-xs btn-red" onclick="deleteDay('${tab}','${d.id}')">🗑</button></div></div><div class="card-body" style="padding:12px 14px;">${d.exs.map((e,i)=>`<div class="exercise-row"><div class="ex-num">${i+1}</div><div><div class="ex-name">${e[0]}</div><div class="ex-detail">${e[1]} · ${e[2]}</div></div></div>`).join('')}</div></div>`).join('')}</div>`;
+}
+function openWrktMeta(tab){const w=getWrkt()[tab];document.getElementById('wm-tab').value=tab;document.getElementById('wm-title').value=w.title;document.getElementById('modal-wrktMeta').classList.add('open');}
+function saveWrktMeta(){const plans=getWrkt();const tab=document.getElementById('wm-tab').value;plans[tab].title=document.getElementById('wm-title').value.trim()||plans[tab].title;DB.set('workoutPlans',plans);closeModal('wrktMeta');renderWorkout(tab);showToast('Updated!','✅');}
+function openAddDay(tab){document.getElementById('aday-tab').value=tab;document.getElementById('aday-name').value='';document.getElementById('aday-exs').value='';document.getElementById('modal-addDay').classList.add('open');}
+function saveAddDay(){const name=document.getElementById('aday-name').value.trim();if(!name){showToast('Day naam daalein!','⚠️');return;}const plans=getWrkt();const tab=document.getElementById('aday-tab').value;const lines=document.getElementById('aday-exs').value.split('\n').filter(Boolean);const exs=lines.length?lines.map(l=>{const p=l.split('|');return[p[0]||'Exercise',p[1]||'3×10',p[2]||''];}):[['Exercise','3×10','']];plans[tab].days.push({id:'d'+Date.now(),day:name,exs});DB.set('workoutPlans',plans);closeModal('addDay');renderWorkout(tab);showToast('Day added!','✅');}
+function openEditDay(tab,id){const plans=getWrkt();const d=plans[tab].days.find(x=>x.id===id);if(!d)return;document.getElementById('eday-tab').value=tab;document.getElementById('eday-id').value=id;document.getElementById('eday-name').value=d.day;document.getElementById('eday-exs').value=d.exs.map(e=>e.join('|')).join('\n');document.getElementById('modal-editDay').classList.add('open');}
+function saveEditDay(){const plans=getWrkt();const tab=document.getElementById('eday-tab').value;const id=document.getElementById('eday-id').value;const d=plans[tab].days.find(x=>x.id===id);if(!d)return;d.day=document.getElementById('eday-name').value.trim()||d.day;const lines=document.getElementById('eday-exs').value.split('\n').filter(Boolean);d.exs=lines.map(l=>{const p=l.split('|');return[p[0]||'Exercise',p[1]||'3×10',p[2]||''];});DB.set('workoutPlans',plans);closeModal('editDay');renderWorkout(tab);showToast('Updated!','✅');}
+function deleteDay(tab,id){if(!confirm('Delete?'))return;const plans=getWrkt();plans[tab].days=plans[tab].days.filter(d=>d.id!==id);DB.set('workoutPlans',plans);renderWorkout(tab);showToast('Deleted!','🗑️');}
+
+/* ══════════════════════════════════════════════════════
+   REVENUE — v4.0
+   Auto-calculates: Revenue (all +ve payments) - Expenses = Net Profit
+   Refunds (stored as -ve) are automatically deducted.
+══════════════════════════════════════════════════════ */
+function populatePaymentModal(){
+  const members=DB.get('members')||[];
+  const mSel=document.getElementById('pay-member');
+  if(mSel)mSel.innerHTML=members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+}
+function addPayment(){
+  const payments=DB.get('payments')||[];const members=DB.get('members')||[];
+  const memberId=document.getElementById('pay-member').value;
+  const m=members.find(x=>x.id===memberId);
+  const amount=parseInt(document.getElementById('pay-amount').value)||0;
+  if(!amount){showToast('Amount required!','⚠️');return;}
+  payments.push({
+    memberId,
+    memberName:m?m.name:'Unknown',
+    plan:document.getElementById('pay-plan').value||'Payment',
+    amount,
+    method:document.getElementById('pay-method').value,
+    note:document.getElementById('pay-note').value,
+    date:new Date().toISOString().split('T')[0]
+  });
+  DB.set('payments',payments);closeModal('addPayment');renderRevenue();renderDashboard();showToast('Payment recorded!','💰');
+}
+function renderRevenue(){
+  const payments=DB.get('payments')||[];
+  const expenses=DB.get('expenses')||[];
+  const totalRev=calcRevenue(payments);
+  const totalExp=calcExpenses(expenses);
+  const netProfit=calcNetProfit(payments,expenses);
+  const monthRev=calcMonthRevenue(payments);
+  const monthExp=calcMonthExpenses(expenses);
+
+  document.getElementById('revStats').innerHTML=[
+    ['💰','Rs '+monthRev.toLocaleString(),'This Month Revenue','Collected','#5a8800'],
+    ['📊','Rs '+totalRev.toLocaleString(),'Total Revenue','All time','#a07000'],
+    ['📉','Rs '+totalExp.toLocaleString(),'Total Expenses','All time','#c00000'],
+    ['💵','Rs '+netProfit.toLocaleString(),'Net Profit','Revenue − Expenses',netProfit>=0?'#5a8800':'#c00000']
+  ].map(([ic,v,l,s,c])=>`<div class="stat-card"><div class="stat-icon">${ic}</div><div class="stat-val" style="color:${c};font-size:1.4rem;">${v}</div><div class="stat-lbl">${l}</div><div class="stat-sub" style="color:var(--muted);">${s}</div></div>`).join('');
+
+  const revList=[...payments].reverse();
+  document.getElementById('paymentsTable').innerHTML=`<table><thead><tr><th>Member</th><th>Description</th><th>Amount</th><th>Method</th><th>Date</th><th>Note</th><th>Action</th></tr></thead><tbody>${revList.slice(0,20).map((p,i)=>{const origIdx=payments.length-1-i;const isRefund=p.amount<0;return`<tr><td style="font-weight:600;">${p.memberName}</td><td style="font-size:.78rem;color:var(--muted);">${p.plan||'—'}</td><td style="font-weight:700;color:${isRefund?'var(--red)':'#5a8800'};">${isRefund?'−':''}Rs ${Math.abs(p.amount).toLocaleString()}</td><td><span class="badge ${isRefund?'b-red':'b-blue'}">${isRefund?'Refund':p.method}</span></td><td style="font-size:.75rem;font-family:'JetBrains Mono',monospace;">${fmtDate(p.date)}</td><td style="font-size:.75rem;color:var(--muted);">${p.note||'—'}</td><td><button class="btn btn-xs btn-red" onclick="deletePayment(${origIdx})">🗑</button></td></tr>`;}).join('')}</tbody></table>`;
+
+  // Revenue breakdown by month
+  const monthlyMap={};payments.filter(p=>p.amount>0).forEach(p=>{const mn=new Date(p.date).toLocaleDateString('en-GB',{month:'short',year:'numeric'});monthlyMap[mn]=(monthlyMap[mn]||0)+p.amount;});
+  const monthlyEntries=Object.entries(monthlyMap).slice(-6);
+  const maxMRev=Math.max(...monthlyEntries.map(([,v])=>v),1);
+  document.getElementById('revByPlan').innerHTML=`
+    <div style="margin-bottom:14px;display:flex;flex-direction:column;gap:8px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:rgba(136,204,0,.06);border-radius:9px;border:1px solid rgba(136,204,0,.25);"><span style="font-size:.82rem;font-weight:700;">💰 Total Revenue</span><span style="font-family:'Barlow Condensed',sans-serif;font-size:1.2rem;font-weight:900;color:#5a8800;">Rs ${totalRev.toLocaleString()}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:rgba(255,59,59,.04);border-radius:9px;border:1px solid rgba(255,59,59,.2);"><span style="font-size:.82rem;font-weight:700;">📉 Total Expenses</span><span style="font-family:'Barlow Condensed',sans-serif;font-size:1.2rem;font-weight:900;color:var(--red);">Rs ${totalExp.toLocaleString()}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:${netProfit>=0?'rgba(136,204,0,.06)':'rgba(255,59,59,.06)'};border-radius:9px;border:2px solid ${netProfit>=0?'rgba(136,204,0,.3)':'rgba(255,59,59,.3)'};">
+        <span style="font-size:.9rem;font-weight:800;">💵 Net Profit</span>
+        <span style="font-family:'Barlow Condensed',sans-serif;font-size:1.4rem;font-weight:900;color:${netProfit>=0?'#5a8800':'var(--red)'};">Rs ${netProfit.toLocaleString()}</span>
+      </div>
+    </div>
+    <div style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;">Monthly Revenue (last 6 months)</div>
+    ${monthlyEntries.map(([mon,amt])=>{const pct=Math.round(amt/maxMRev*100);return`<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:.8rem;font-weight:600;">${mon}</span><span style="font-size:.78rem;font-weight:700;color:#5a8800;">Rs ${amt.toLocaleString()}</span></div><div style="background:rgba(0,0,0,.08);border-radius:100px;height:6px;overflow:hidden;"><div style="height:100%;border-radius:100px;background:var(--lime2);width:${pct}%;transition:width .8s;"></div></div></div>`;}).join('')}`;
+}
+function deletePayment(idx){if(!confirm('Delete?'))return;let payments=DB.get('payments')||[];payments.splice(idx,1);DB.set('payments',payments);renderRevenue();renderDashboard();showToast('Deleted!','🗑️');}
+
+/* EXPENSES */
+function addExpense(){
+  const expenses=DB.get('expenses')||[];const cat=document.getElementById('exp-cat').value;
+  const amount=parseInt(document.getElementById('exp-amount').value)||0;
+  if(!amount){showToast('Amount required!','⚠️');return;}
+  expenses.push({id:'ex'+Date.now(),cat,amount,desc:document.getElementById('exp-desc').value,date:new Date().toISOString().split('T')[0]});
+  DB.set('expenses',expenses);closeModal('addExpense');renderExpenses();renderDashboard();showToast('Expense added! Net profit updated.','📉');
+}
+function openEditExpense(id){const expenses=DB.get('expenses')||[];const e=expenses.find(x=>x.id===id);if(!e)return;document.getElementById('exe-id').value=e.id;document.getElementById('exe-cat').value=e.cat;document.getElementById('exe-amount').value=e.amount;document.getElementById('exe-desc').value=e.desc||'';document.getElementById('modal-editExpense').classList.add('open');}
+function saveEditExpense(){const expenses=DB.get('expenses')||[];const id=document.getElementById('exe-id').value;const e=expenses.find(x=>x.id===id);if(!e)return;e.cat=document.getElementById('exe-cat').value;e.amount=parseInt(document.getElementById('exe-amount').value)||e.amount;e.desc=document.getElementById('exe-desc').value;DB.set('expenses',expenses);closeModal('editExpense');renderExpenses();renderDashboard();showToast('Updated!','✅');}
+function deleteExpense(id){if(!confirm('Delete?'))return;let expenses=DB.get('expenses')||[];expenses=expenses.filter(e=>e.id!==id);DB.set('expenses',expenses);renderExpenses();renderDashboard();showToast('Deleted!','🗑️');}
+function renderExpenses(){
+  const expenses=DB.get('expenses')||[];const payments=DB.get('payments')||[];
+  const totalExp=calcExpenses(expenses);const totalRev=calcRevenue(payments);const netProfit=calcNetProfit(payments,expenses);
+  // Summary bar at top of expenses page
+  const summaryHtml=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+    <div style="flex:1;min-width:120px;background:rgba(255,59,59,.06);border:1px solid rgba(255,59,59,.2);border-radius:10px;padding:12px;text-align:center;"><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.4rem;font-weight:900;color:var(--red);">Rs ${totalExp.toLocaleString()}</div><div style="font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px;">Total Expenses</div></div>
+    <div style="flex:1;min-width:120px;background:rgba(136,204,0,.06);border:1px solid rgba(136,204,0,.2);border-radius:10px;padding:12px;text-align:center;"><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.4rem;font-weight:900;color:#5a8800;">Rs ${totalRev.toLocaleString()}</div><div style="font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px;">Total Revenue</div></div>
+    <div style="flex:1;min-width:120px;background:${netProfit>=0?'rgba(136,204,0,.06)':'rgba(255,59,59,.06)'};border:2px solid ${netProfit>=0?'rgba(136,204,0,.3)':'rgba(255,59,59,.3)'};border-radius:10px;padding:12px;text-align:center;"><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.4rem;font-weight:900;color:${netProfit>=0?'#5a8800':'var(--red)'};">Rs ${netProfit.toLocaleString()}</div><div style="font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px;">Net Profit</div></div>
+  </div>`;
+  const tblEl=document.getElementById('expenseTable');
+  if(tblEl) tblEl.innerHTML=summaryHtml+`<table><thead><tr><th>Category</th><th>Amount</th><th>Description</th><th>Date</th><th>Actions</th></tr></thead><tbody>${[...expenses].reverse().map(e=>`<tr><td><span class="badge b-orange">${e.cat}</span></td><td style="font-weight:700;color:var(--red);">Rs ${e.amount.toLocaleString()}</td><td style="font-size:.8rem;color:var(--muted);">${e.desc||'—'}</td><td style="font-size:.75rem;font-family:'JetBrains Mono',monospace;">${fmtDate(e.date)}</td><td><div style="display:flex;gap:4px;"><button class="btn btn-xs btn-lime" onclick="openEditExpense('${e.id}')">✏️</button><button class="btn btn-xs btn-red" onclick="deleteExpense('${e.id}')">🗑</button></div></td></tr>`).join('')}</tbody></table>`;
+  const cats={};expenses.forEach(e=>{cats[e.cat]=(cats[e.cat]||0)+e.amount;});const total=Object.values(cats).reduce((s,v)=>s+v,0);const colors=['var(--orange)','var(--red)','var(--blue)','var(--gold)','#5a8800','var(--sky)'];
+  document.getElementById('expBreakdown').innerHTML=Object.entries(cats).map(([cat,amt],i)=>{const pct=total?Math.round(amt/total*100):0;return`<div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:.82rem;font-weight:600;">${cat}</span><span style="font-size:.8rem;">Rs ${amt.toLocaleString()} (${pct}%)</span></div><div style="background:rgba(0,0,0,.08);border-radius:100px;height:5px;overflow:hidden;"><div style="height:100%;border-radius:100px;background:${colors[i%colors.length]};width:${pct}%;"></div></div></div>`;}).join('');
+}
+
+/* REPORTS */
+function applyQuickDate(val){const now=new Date();let from=new Date(),to=new Date();if(val==='today'){from=new Date();}else if(val==='week'){from=new Date();from.setDate(now.getDate()-now.getDay()+1);}else if(val==='month'){from=new Date(now.getFullYear(),now.getMonth(),1);}else if(val==='last_month'){from=new Date(now.getFullYear(),now.getMonth()-1,1);to=new Date(now.getFullYear(),now.getMonth(),0);}else if(val==='3months'){from=new Date();from.setMonth(now.getMonth()-3);}else if(val==='6months'){from=new Date();from.setMonth(now.getMonth()-6);}else if(val==='year'){from=new Date(now.getFullYear(),0,1);}else if(val==='all'){const pays=DB.get('payments')||[];const exps=DB.get('expenses')||[];const all=[...pays.map(p=>p.date),...exps.map(e=>e.date)].filter(Boolean).sort();from=all.length?new Date(all[0]):new Date(now.getFullYear(),0,1);to=new Date();}else return;document.getElementById('rep-from').value=from.toISOString().split('T')[0];document.getElementById('rep-to').value=to.toISOString().split('T')[0];}
+function renderReports(){
+  const members=DB.get('members')||[];const payments=DB.get('payments')||[];const expenses=DB.get('expenses')||[];const att=DB.get('attendance')||[];const fromStr=document.getElementById('rep-from')?.value||'';const toStr=document.getElementById('rep-to')?.value||'';let filtPay,filtExp,label;const now=new Date();
+  if(!fromStr&&!toStr){filtPay=payments.filter(p=>new Date(p.date).getMonth()===now.getMonth()&&new Date(p.date).getFullYear()===now.getFullYear());filtExp=expenses.filter(e=>new Date(e.date).getMonth()===now.getMonth()&&new Date(e.date).getFullYear()===now.getFullYear());label='Current Month';}else{const from=fromStr?new Date(fromStr):new Date('2000-01-01');const to=toStr?new Date(toStr):new Date();to.setHours(23,59,59,999);filtPay=payments.filter(p=>{const d=new Date(p.date);return d>=from&&d<=to;});filtExp=expenses.filter(e=>{const d=new Date(e.date);return d>=from&&d<=to;});label=(fromStr?fmtDate(fromStr):'Start')+' → '+(toStr?fmtDate(toStr):'Today');}
+  const rev=filtPay.filter(p=>p.amount>0).reduce((s,p)=>s+p.amount,0);
+  const exp=filtExp.reduce((s,e)=>s+e.amount,0);
+  const net=filtPay.reduce((s,p)=>s+p.amount,0)-exp;
+  const active=members.filter(m=>getMemberStatus(m)==='active').length;const expired=members.filter(m=>getMemberStatus(m)==='expired').length;
+  const fromDate=fromStr?new Date(fromStr):new Date('2000-01-01');const toDate=toStr?new Date(toStr):new Date();
+  const newM=members.filter(m=>{const d=new Date(m.joinDate);return d>=fromDate&&d<=toDate;}).length;
+  const lbl=document.getElementById('reportPeriodLabel');if(lbl)lbl.textContent='📊 '+label+' | Payments: '+filtPay.filter(p=>p.amount>0).length+' | Revenue: Rs '+rev.toLocaleString();
+  const rs=document.getElementById('reportSummary');if(rs)rs.innerHTML=[
+    ['👥 Total Members',members.length,''],
+    ['✅ Active',active,'('+Math.round(active/Math.max(members.length,1)*100)+'%)'],
+    ['🔴 Expired',expired,''],
+    ['🆕 New Members',newM,'is period mein'],
+    ['💰 Revenue',`<span style="color:#5a8800;font-size:1.1rem;font-weight:900;">Rs ${rev.toLocaleString()}</span>`,''],
+    ['📉 Expenses',`<span style="color:var(--red);font-weight:900;">Rs ${exp.toLocaleString()}</span>`,''],
+    ['💵 Net Profit',`<span style="color:${net>=0?'#5a8800':'var(--red)'};">Rs ${net.toLocaleString()}</span>`,''],
+    ['📅 Check-ins Today',att.filter(a=>a.date===todayStr()).length,'']
+  ].map(([l,v,s])=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);"><span style="font-size:.84rem;">${l}</span><div style="text-align:right;font-weight:800;">${v}${s?' <span style="font-size:.68rem;color:var(--muted);font-weight:400;">'+s+'</span>':''}</div></div>`).join('');
+  const attCount={};att.forEach(a=>{attCount[a.memberName]=(attCount[a.memberName]||0)+1;});const top=Object.entries(attCount).sort((a,b)=>b[1]-a[1]).slice(0,5);const tp=document.getElementById('topPerformers');if(tp)tp.innerHTML=top.length?top.map(([name,cnt],i)=>`<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);"><div style="width:24px;height:24px;border-radius:50%;background:var(--lime2);color:#000;display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:900;">${i+1}</div><div style="flex:1;font-weight:600;font-size:.88rem;">${name}</div><span class="badge b-lime">${cnt} visits</span></div>`).join(''):`<div style="text-align:center;padding:20px;color:var(--muted);">Koi attendance nahi.</div>`;
+}
+function exportReport(){const fromStr=document.getElementById('rep-from')?.value||'';const toStr=document.getElementById('rep-to')?.value||'';const payments=DB.get('payments')||[];const expenses=DB.get('expenses')||[];let filtPay=payments,filtExp=expenses;if(fromStr||toStr){const from=fromStr?new Date(fromStr):new Date('2000-01-01');const to=toStr?new Date(toStr):new Date();to.setHours(23,59,59,999);filtPay=payments.filter(p=>{const d=new Date(p.date);return d>=from&&d<=to;});filtExp=expenses.filter(e=>{const d=new Date(e.date);return d>=from&&d<=to;});}let csv='=== FAT TO FIT GYM REPORT ===\n\nPAYMENTS\n';filtPay.forEach(p=>{csv+=`"${p.memberName}","${p.plan}","${p.amount}","${p.method}","${fmtDate(p.date)}","${p.note||''}"\n`;});csv+='\nEXPENSES\n';filtExp.forEach(e=>{csv+=`"${e.cat}","${e.amount}","${e.desc||''}","${fmtDate(e.date)}"\n`;});const rev=filtPay.filter(p=>p.amount>0).reduce((s,p)=>s+p.amount,0);const exp=filtExp.reduce((s,e)=>s+e.amount,0);csv+=`\nTotal Revenue,${rev}\nTotal Expenses,${exp}\nNet Profit,${rev-exp}\n`;const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='fat_to_fit_report.csv';a.click();showToast('Exported!','📥');}
+function exportMembersCSV(){const members=DB.get('members')||[];let csv='ID,Name,Phone,Age,Gender,Fee,Pay Method,Start Date,Expiry,Goal,Trainer,Status\n';members.forEach(m=>{csv+=`"${m.id}","${m.name}","${m.phone}","${m.age}","${m.gender}","${m.fee||0}","${m.payMethod||'Cash'}","${fmtDate(m.joinDate)}","${fmtDate(m.expiryDate)}","${m.goal}","${getTrainer(m.trainer)?.name||'None'}","${getMemberStatus(m)}"\n`;});const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download='gym_members.csv';a.click();showToast('CSV exported!','📥');}
+
+/* REFUNDS */
+let _refData=null;
+function renderRefundsPage(){
+  const members=DB.get('members')||[];const sel=document.getElementById('ref-member');
+  if(sel)sel.innerHTML='<option value="">-- Member Select Karein --</option>'+members.map(m=>`<option value="${m.id}">${m.name} — Rs ${(m.fee||0).toLocaleString()}</option>`).join('');
+  document.getElementById('refundPreview').style.display='none';document.getElementById('refundZeroMsg').style.display='none';const btn=document.getElementById('processRefundBtn');btn.disabled=true;btn.style.opacity='.5';btn.style.cursor='not-allowed';_refData=null;
+  renderRefundStats();renderRefundLog();
+}
+function calcRefund(){
+  const memberId=document.getElementById('ref-member').value;const preview=document.getElementById('refundPreview');const zeroMsg=document.getElementById('refundZeroMsg');const btn=document.getElementById('processRefundBtn');
+  preview.style.display='none';zeroMsg.style.display='none';btn.disabled=true;btn.style.opacity='.5';btn.style.cursor='not-allowed';_refData=null;if(!memberId)return;
+  const members=DB.get('members')||[];const m=members.find(x=>x.id===memberId);if(!m)return;
+  const origFee=m.fee||0;
+  if(origFee===0){zeroMsg.style.display='block';document.getElementById('refundZeroMsg').textContent='❌ Is member ki fee record nahi hai — refund nahi diya ja sakta.';return;}
+  const startDate=new Date(m.joinDate);const endDate=new Date(m.expiryDate);const today=new Date();today.setHours(0,0,0,0);
+  const totalDays=Math.max(1,Math.round((endDate-startDate)/(864e5)));
+  const daysUsed=Math.max(0,Math.round((today-startDate)/(864e5)));
+  if(daysUsed>=totalDays){zeroMsg.style.display='block';return;}
+  const perDay=origFee/totalDays;const deducted=Math.round(perDay*daysUsed);const refundAmt=Math.max(0,origFee-deducted);
+  document.getElementById('ref-origFee').textContent='Rs '+origFee.toLocaleString();document.getElementById('ref-daysUsed').textContent=daysUsed+' / '+totalDays+' days';document.getElementById('ref-deducted').textContent='Rs '+deducted.toLocaleString();document.getElementById('ref-refundAmt').textContent='Rs '+refundAmt.toLocaleString();document.getElementById('ref-planDetails').textContent=`Fee: Rs ${origFee.toLocaleString()} | Rs ${Math.round(perDay)}/day | Start: ${fmtDate(m.joinDate)} | End: ${fmtDate(m.expiryDate)}`;
+  preview.style.display='block';
+  if(refundAmt>0){btn.disabled=false;btn.style.opacity='1';btn.style.cursor='pointer';_refData={memberId,memberName:m.name,origFee,daysUsed,totalDays,deducted,refundAmt,planName:'Membership Fee'};}else{zeroMsg.style.display='block';}
+}
+function processRefund(){
+  if(!_refData)return;const{memberId,memberName,origFee,daysUsed,deducted,refundAmt,planName}=_refData;const reason=document.getElementById('ref-reason').value;
+  if(!confirm(`${memberName} ko Rs ${refundAmt.toLocaleString()} refund?`))return;
+  const payments=DB.get('payments')||[];payments.push({memberId,memberName,plan:planName,amount:-refundAmt,method:'Refund',date:new Date().toISOString().split('T')[0],note:'Refund — '+reason});DB.set('payments',payments);
+  const refunds=DB.get('refunds')||[];refunds.push({id:'R'+Date.now(),memberId,memberName,planName,origFee,daysUsed,deducted,refundAmt,reason,date:new Date().toISOString().split('T')[0]});DB.set('refunds',refunds);
+  const members=DB.get('members')||[];const member=members.find(x=>x.id===memberId);if(member){member.expiryDate=new Date().toISOString().split('T')[0];DB.set('members',members);}
+  document.getElementById('ref-member').value='';document.getElementById('refundPreview').style.display='none';const btn=document.getElementById('processRefundBtn');btn.disabled=true;btn.style.opacity='.5';btn.style.cursor='not-allowed';_refData=null;
+  renderRefundStats();renderRefundLog();renderDashboard();showToast(`${memberName} — Rs ${refundAmt.toLocaleString()} refund! Revenue updated.`,'💸');
+}
+function renderRefundStats(){
+  const refunds=DB.get('refunds')||[];const total=refunds.reduce((s,r)=>s+r.refundAmt,0);const thisMonth=refunds.filter(r=>new Date(r.date).getMonth()===new Date().getMonth());const el=document.getElementById('refundStats');if(!el)return;
+  el.innerHTML=[['💸',refunds.length,'Total Refunds','All time','#c00000'],['📅',thisMonth.length,'This Month','Refunds','#c05000'],['💰','Rs '+total.toLocaleString(),'Total Refunded','From revenue','#a07000']].map(([ic,v,l,s,c])=>`<div class="stat-card sc-red"><div class="stat-icon">${ic}</div><div class="stat-val" style="color:${c};font-size:${typeof v==='string'?'1.2':'2'}rem;">${v}</div><div class="stat-lbl">${l}</div><div class="stat-sub" style="color:var(--muted);">${s}</div></div>`).join('');
+  const countEl=document.getElementById('refundCount');if(countEl)countEl.textContent=refunds.length+' Refunds';
+}
+function renderRefundLog(){
+  const refunds=DB.get('refunds')||[];const el=document.getElementById('refundLogTable');if(!el)return;
+  if(!refunds.length){el.innerHTML='<div style="text-align:center;padding:30px;color:var(--muted);">Abhi tak koi refund nahi.</div>';return;}
+  el.innerHTML=`<table><thead><tr><th>Member</th><th>Original Fee</th><th>Days Used</th><th>Deducted</th><th>Refunded</th><th>Reason</th><th>Date</th></tr></thead><tbody>${[...refunds].reverse().map(r=>`<tr><td style="font-weight:700;">${r.memberName}</td><td>Rs ${r.origFee.toLocaleString()}</td><td>${r.daysUsed}d</td><td style="color:var(--red);">-Rs ${r.deducted.toLocaleString()}</td><td style="font-weight:800;color:#5a8800;">Rs ${r.refundAmt.toLocaleString()}</td><td><span class="badge b-orange">${r.reason}</span></td><td style="font-size:.75rem;font-family:'JetBrains Mono',monospace;">${fmtDate(r.date)}</td></tr>`).join('')}</tbody></table>`;
+}
+
+/* REVIEWS */
+let _selStar=0,_revFilter='all';
+function renderFeedbackPage(){
+  const members=DB.get('members')||[];
+  // Reset WA search widget
+  clearWaMemberSearch();
+  const revSel=document.getElementById('rev-member');if(revSel)revSel.innerHTML='<option value="">-- Member --</option>'+members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  _selStar=0;selectStar(0);const txtEl=document.getElementById('rev-text');if(txtEl)txtEl.value='';
+  renderReviewStats();renderReviewsList();renderPublicReviews();checkUrgentAlerts();
+}
+function selectStar(n){_selStar=n;for(let i=1;i<=5;i++){const el=document.getElementById('star-'+i);if(el)el.style.opacity=i<=n?'1':'.3';}const el=document.getElementById('rev-rating');if(el)el.value=n;}
+function submitReview(){
+  const memberId=document.getElementById('rev-member').value;const rating=parseInt(document.getElementById('rev-rating').value)||0;const text=document.getElementById('rev-text').value.trim();const category=document.getElementById('rev-category').value;
+  if(!memberId){showToast('Member select karein!','⚠️');return;}if(rating===0){showToast('Rating dein!','⚠️');return;}if(!text){showToast('Review text likhein!','⚠️');return;}
+  const members=DB.get('members')||[];const m=members.find(x=>x.id===memberId);if(!m)return;
+  const reviews=DB.get('reviews')||[];reviews.push({id:'REV'+Date.now(),memberId,memberName:m.name,memberColor:m.color,rating,category,text,date:new Date().toISOString().split('T')[0],source:'admin'});DB.set('reviews',reviews);
+  document.getElementById('rev-member').value='';document.getElementById('rev-text').value='';_selStar=0;selectStar(0);
+  renderReviewStats();renderReviewsList();renderPublicReviews();checkUrgentAlerts();showToast('Review added!','✅');
+}
+function sendWeeklyCheckin(){
+  const memberId=document.getElementById('wa-review-member').value;if(!memberId){showToast('Member select karein!','⚠️');return;}
+  const members=DB.get('members')||[];const m=members.find(x=>x.id===memberId);if(!m)return;
+  const msg=encodeURIComponent(applyVars(getTmpl('weekly'),m,''));
+  window.open(`https://wa.me/${m.phone.replace(/\D/g,'')}?text=${msg}`,'_blank');
+  showToast(m.name+' ko weekly check-in bheja!','📲');
+}
+function sendBulkCheckin(){
+  const members=DB.get('members')||[];const active=members.filter(m=>getMemberStatus(m)==='active');if(!active.length){showToast('No active members!','⚠️');return;}
+  showToast(active.length+' members ko bheja ja raha hai...','📲');
+  active.forEach((m,i)=>setTimeout(()=>{const msg=encodeURIComponent(applyVars(getTmpl('weekly'),m,''));window.open(`https://wa.me/${m.phone.replace(/\D/g,'')}?text=${msg}`,'_blank');},i*900));
+}
+function filterReviews(filter,btn){_revFilter=filter;document.querySelectorAll('#page-feedback .btn').forEach(b=>{if(b.id&&b.id.startsWith('rfilt-'))b.classList.remove('btn-lime');});if(btn)btn.classList.add('btn-lime');renderReviewsList();}
+function renderReviewsList(){
+  const reviews=DB.get('reviews')||[];let list=_revFilter==='urgent'?reviews.filter(r=>r.rating<4):reviews;list=[...list].reverse();
+  const el=document.getElementById('reviewsList');if(!el)return;
+  if(!list.length){el.innerHTML=`<div style="text-align:center;padding:30px;color:var(--muted);">${_revFilter==='urgent'?'🎉 Koi low rating nahi!':'Abhi tak koi review nahi.'}</div>`;return;}
+  el.innerHTML=list.map(r=>{const stars='⭐'.repeat(r.rating)+'☆'.repeat(5-r.rating);const isU=r.rating<4;return`<div style="display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:10px;margin-bottom:8px;background:${isU?'rgba(255,59,59,.04)':'var(--panel)'};border:1px solid ${isU?'rgba(255,59,59,.25)':'var(--border)'};"><div style="width:38px;height:38px;border-radius:50%;background:${r.memberColor||'#88CC00'};display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:.9rem;color:#000;flex-shrink:0;">${getInitials(r.memberName)}</div><div style="flex:1;min-width:0;"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;"><span style="font-weight:700;font-size:.88rem;">${r.memberName}</span>${isU?'<span style="font-size:.65rem;font-weight:800;padding:2px 7px;border-radius:100px;background:rgba(255,59,59,.12);color:var(--red);">🚨 LOW</span>':''}<span style="font-size:.88rem;">${stars}</span><span class="badge b-gray" style="font-size:.6rem;">${r.category}</span></div><div style="font-size:.83rem;color:var(--text);margin-bottom:4px;">${r.text}</div><div style="font-size:.68rem;color:var(--muted);">${fmtDate(r.date)}</div></div><button class="btn btn-xs btn-red" onclick="deleteReview('${r.id}')">🗑</button></div>`;}).join('');
+}
+function renderReviewStats(){
+  const reviews=DB.get('reviews')||[];const el=document.getElementById('reviewStats');if(!el)return;
+  if(!reviews.length){el.innerHTML='<div style="text-align:center;padding:20px;color:var(--muted);">Abhi tak koi review nahi.</div>';return;}
+  const avg=reviews.reduce((s,r)=>s+r.rating,0)/reviews.length;const dist=[5,4,3,2,1].map(n=>({star:n,count:reviews.filter(r=>r.rating===n).length}));const urgent=reviews.filter(r=>r.rating<4).length;
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap;"><div style="text-align:center;"><div style="font-family:'Barlow Condensed',sans-serif;font-size:3rem;font-weight:900;color:#5a8800;line-height:1;">${avg.toFixed(1)}</div><div style="font-size:1.1rem;margin:2px 0;">${'⭐'.repeat(Math.round(avg))}</div><div style="font-size:.7rem;color:var(--muted);">${reviews.length} reviews</div></div><div style="flex:1;min-width:150px;">${dist.map(d=>{const pct=reviews.length?Math.round(d.count/reviews.length*100):0;return`<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;"><span style="font-size:.7rem;width:14px;text-align:right;">${d.star}</span><span style="font-size:.7rem;">⭐</span><div style="flex:1;background:rgba(0,0,0,.08);border-radius:100px;height:6px;overflow:hidden;"><div style="height:100%;border-radius:100px;background:${d.star>=4?'var(--lime2)':d.star===3?'var(--gold)':'var(--red)'};width:${pct}%;"></div></div><span style="font-size:.68rem;color:var(--muted);width:20px;">${d.count}</span></div>`;}).join('')}</div>${urgent>0?`<div style="background:rgba(255,59,59,.08);border:1px solid rgba(255,59,59,.25);border-radius:10px;padding:10px 14px;text-align:center;"><div style="font-size:1.5rem;">🚨</div><div style="font-family:'Barlow Condensed',sans-serif;font-size:1.3rem;font-weight:900;color:var(--red);">${urgent}</div><div style="font-size:.65rem;color:var(--red);font-weight:700;">LOW RATINGS</div></div>`:''}</div>`;
+}
+function renderPublicReviews(){const reviews=DB.get('reviews')||[];const positive=reviews.filter(r=>r.rating>=4);const el=document.getElementById('publicReviews');if(!el)return;if(!positive.length){el.innerHTML='<div style="text-align:center;padding:20px;color:var(--muted);grid-column:1/-1;">Koi 4-5 star review nahi.</div>';return;}el.innerHTML=[...positive].reverse().slice(0,6).map(r=>`<div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;"><div style="font-size:1rem;margin-bottom:6px;">${'⭐'.repeat(r.rating)}</div><div style="font-size:.83rem;color:var(--text);line-height:1.5;margin-bottom:10px;font-style:italic;">"${r.text}"</div><div style="display:flex;align-items:center;gap:8px;"><div style="width:26px;height:26px;border-radius:50%;background:${r.memberColor||'#88CC00'};display:flex;align-items:center;justify-content:center;font-size:.6rem;font-weight:900;color:#000;">${getInitials(r.memberName)}</div><div><div style="font-size:.75rem;font-weight:700;color:#5a8800;">${r.memberName}</div><div style="font-size:.65rem;color:var(--muted);">${r.category}</div></div></div></div>`).join('');}
+function checkUrgentAlerts(){const reviews=DB.get('reviews')||[];const urgent=reviews.filter(r=>r.rating<4);const alertBox=document.getElementById('urgentAlertBox');const badge=document.getElementById('reviewAlertBadge');if(urgent.length>0){if(alertBox){alertBox.style.display='block';const names=[...new Set(urgent.map(r=>r.memberName))].slice(0,3).join(', ');document.getElementById('urgentAlertMsg').textContent=`${urgent.length} low rating review: ${names}`;}if(badge){badge.style.display='inline-flex';badge.textContent=urgent.length;}}else{if(alertBox)alertBox.style.display='none';if(badge)badge.style.display='none';}}
+function deleteReview(id){if(!confirm('Delete?'))return;let reviews=DB.get('reviews')||[];reviews=reviews.filter(r=>r.id!==id);DB.set('reviews',reviews);renderReviewStats();renderReviewsList();renderPublicReviews();checkUrgentAlerts();showToast('Deleted!','🗑️');}
+
+/* SETTINGS */
+function saveSettings(){
+  const name=(document.getElementById('set-gymName').value.trim())||'Fat To Fit Gym';
+  DB.set('gymName',name);DB.set('set-waNum',document.getElementById('set-waNum').value.trim());DB.set('set-address',document.getElementById('set-address').value.trim());DB.set('set-open',document.getElementById('set-open').value);DB.set('set-close',document.getElementById('set-close').value);
+  const parts=name.split(' ');const last=parts.pop();document.getElementById('gymNameDisplay').innerHTML=parts.join(' ')+' <span style="color:#5a8800;">'+last+'</span>';
+  showToast('Settings save ho gayi!','✅');
+}
+
+function updateBadges(){
+  const members=DB.get('members')||[];const exp=members.filter(m=>daysUntil(m.expiryDate)<=7).length;
+  const expBadge=document.getElementById('expBadge');const expiryBadge=document.getElementById('expiryBadge');
+  if(expBadge)expBadge.textContent=exp;if(expiryBadge)expiryBadge.textContent=exp;
+}
+
+/* ══════════════════════════════════════════════════════
+   MEMBERSHIP FREEZE / PAUSE SYSTEM — v4.2
+   pauseMembership(id)  → freezes member, saves remaining days
+   resumeMembership(id) → unfreezes, extends expiry by remainingDays
+   frozen members: m.frozen=true, m.frozenDays=N, m.frozenOn=date
+══════════════════════════════════════════════════════ */
+function pauseMembership(id){
+  const members=DB.get('members')||[];const m=members.find(x=>x.id===id);if(!m)return;
+  if(m.frozen){showToast('Membership already frozen hai!','⚠️');return;}
+  const d=daysUntil(m.expiryDate);
+  if(d<0){showToast('Membership already expire ho chuki hai — freeze nahi ho sakti!','⚠️');return;}
+  if(d===0){showToast('Membership aaj expire ho rahi hai — freeze nahi ho sakti!','⚠️');return;}
+  if(!confirm(`${m.name} ki membership pause karein?\n\nRemaining days: ${d}\nYe days saved rahenge aur resume karne par count shuru honge.`))return;
+  m.frozen=true;
+  m.frozenDays=d;
+  m.frozenOn=new Date().toISOString().split('T')[0];
+  DB.set('members',members);
+  renderMembersTable();renderDashboard();updateBadges();
+  openMemberPanel(id); // refresh panel
+  showToast(`${m.name} ki membership freeze ho gayi! ${d} days saved. ❄️`,'❄️');
+}
+
+function resumeMembership(id){
+  const members=DB.get('members')||[];const m=members.find(x=>x.id===id);if(!m)return;
+  if(!m.frozen){showToast('Membership frozen nahi hai!','⚠️');return;}
+  const remaining=m.frozenDays||0;
+  if(remaining<=0){showToast('Koi remaining days nahi hain!','⚠️');return;}
+  // New expiry = today + remaining days
+  const newExp=new Date();newExp.setDate(newExp.getDate()+remaining);
+  const newExpStr=newExp.toISOString().split('T')[0];
+  if(!confirm(`${m.name} ki membership resume karein?\n\nRemaining days: ${remaining}\nNew expiry: ${fmtDate(newExpStr)}`))return;
+  m.frozen=false;
+  m.expiryDate=newExpStr;
+  const frozenOn=m.frozenOn;
+  delete m.frozenDays;delete m.frozenOn;
+  DB.set('members',members);
+  // Log resume in renewalHistory for record
+  const creds=DB.get('credentials');
+  const renewals=DB.get('renewalHistory')||[];
+  renewals.push({
+    id:'RNW'+Date.now(),memberId:id,memberName:m.name,
+    amountPaid:0,payMethod:'—',
+    startDate:new Date().toISOString().split('T')[0],
+    endDate:newExpStr,
+    renewalDate:new Date().toISOString().split('T')[0],
+    adminName:(creds&&creds.username)?creds.username:'Admin',
+    note:`Resumed after freeze (frozen: ${fmtDate(frozenOn)}, remaining: ${remaining}d)`
+  });
+  DB.set('renewalHistory',renewals);
+  renderMembersTable();renderDashboard();updateBadges();
+  openMemberPanel(id); // refresh panel
+  showToast(`${m.name} ki membership resume! New expiry: ${fmtDate(newExpStr)} ✅`,'✅');
+}
+
+/* ══════════════════════════════════════════════════════
+   WA MEMBER SEARCH WIDGET — v4.2
+   Smart searchable member picker for Weekly Check-in
+   filterWaMemberSearch() → filters list on input
+   showWaDropdown()       → re-shows dropdown on focus
+   selectWaMember(id)     → sets hidden field + pill
+   clearWaMemberSearch()  → resets everything
+══════════════════════════════════════════════════════ */
+function filterWaMemberSearch(){
+  const q=(document.getElementById('wa-member-search')?.value||'').toLowerCase().trim();
+  const members=DB.get('members')||[];
+  const active=members.filter(m=>getMemberStatus(m)!=='expired');
+  const filtered=q?active.filter(m=>m.name.toLowerCase().includes(q)||m.phone.includes(q)):active;
+  const dd=document.getElementById('wa-member-dropdown');if(!dd)return;
+  const clrBtn=document.getElementById('wa-member-clear');if(clrBtn)clrBtn.style.display=q?'block':'none';
+  if(!filtered.length){
+    dd.innerHTML='<div style="padding:12px;text-align:center;font-size:.8rem;color:var(--muted);">Koi member nahi mila</div>';
+    dd.style.display='block';return;
+  }
+  dd.innerHTML=filtered.slice(0,12).map(m=>{
+    const st=getMemberStatus(m);const stBadge=st==='frozen'?'❄️':st==='expiring'?'⚠️':'✅';
+    return`<div onclick="selectWaMember('${m.id}')" style="display:flex;align-items:center;gap:10px;padding:9px 12px;cursor:pointer;border-bottom:1px solid var(--border);transition:background .1s;" onmouseover="this.style.background='var(--panel)'" onmouseout="this.style.background=''">
+      <div style="width:28px;height:28px;border-radius:50%;background:${m.color};display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:.7rem;color:#000;flex-shrink:0;">${getInitials(m.name)}</div>
+      <div style="flex:1;min-width:0;"><div style="font-weight:700;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name}</div><div style="font-size:.68rem;color:var(--muted);">${m.phone}</div></div>
+      <span style="font-size:.75rem;">${stBadge}</span>
+    </div>`;
+  }).join('');
+  dd.style.display='block';
+}
+
+function showWaDropdown(){
+  const q=document.getElementById('wa-member-search')?.value||'';
+  if(!q){filterWaMemberSearch();}
+  else{const dd=document.getElementById('wa-member-dropdown');if(dd)dd.style.display='block';}
+}
+
+function selectWaMember(id){
+  const m=(DB.get('members')||[]).find(x=>x.id===id);if(!m)return;
+  // Set hidden field
+  const hid=document.getElementById('wa-review-member');if(hid)hid.value=id;
+  // Update search input
+  const si=document.getElementById('wa-member-search');if(si)si.value=m.name;
+  // Show selected pill
+  const selDiv=document.getElementById('wa-member-selected');
+  const av=document.getElementById('wa-sel-av');
+  const nm=document.getElementById('wa-sel-name');
+  const ph=document.getElementById('wa-sel-phone');
+  if(av){av.style.background=m.color;av.textContent=getInitials(m.name);}
+  if(nm)nm.textContent=m.name+' · '+m.id;
+  if(ph)ph.textContent=m.phone+' · '+(getMemberStatus(m)==='frozen'?'❄️ Frozen':daysUntil(m.expiryDate)+'d left');
+  if(selDiv)selDiv.style.display='flex';
+  // Hide dropdown
+  const dd=document.getElementById('wa-member-dropdown');if(dd)dd.style.display='none';
+  const clr=document.getElementById('wa-member-clear');if(clr)clr.style.display='none';
+}
+
+function clearWaMemberSearch(){
+  const hid=document.getElementById('wa-review-member');if(hid)hid.value='';
+  const si=document.getElementById('wa-member-search');if(si)si.value='';
+  const selDiv=document.getElementById('wa-member-selected');if(selDiv)selDiv.style.display='none';
+  const dd=document.getElementById('wa-member-dropdown');if(dd)dd.style.display='none';
+  const clr=document.getElementById('wa-member-clear');if(clr)clr.style.display='none';
+}
+
+// Close dropdown when clicking outside
+document.addEventListener('click',e=>{
+  const dd=document.getElementById('wa-member-dropdown');
+  const si=document.getElementById('wa-member-search');
+  if(dd&&si&&!si.contains(e.target)&&!dd.contains(e.target))dd.style.display='none';
+});
+function openEditMember(id){
+  const members=DB.get('members')||[];
+  const m=members.find(x=>x.id===id);
+  if(!m){showToast('Member nahi mila!','⚠️');return;}
+ 
+  // Fill hidden ID
+  document.getElementById('em-id').value=id;
+ 
+  // Personal fields
+  document.getElementById('em-name').value=m.name||'';
+  document.getElementById('em-phone').value=m.phone||'';
+  document.getElementById('em-age').value=m.age||'';
+  document.getElementById('em-weight').value=m.weight||'';
+  document.getElementById('em-height').value=m.height||'';
+  document.getElementById('em-notes').value=m.notes||'';
+ 
+  // Dropdowns
+  const genEl=document.getElementById('em-gender');
+  if(genEl) genEl.value=m.gender||'Male';
+  const goalEl=document.getElementById('em-goal');
+  if(goalEl) goalEl.value=m.goal||'Weight Loss';
+ 
+  // Trainer dropdown — populate then set value
+  const trainers=DB.get('trainers')||[];
+  const tSel=document.getElementById('em-trainer');
+  if(tSel){
+    tSel.innerHTML='<option value="">No trainer</option>'+
+      trainers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+    tSel.value=m.trainer||'';
+  }
+ 
+  // Fee & dates
+  document.getElementById('em-fee').value=m.fee||'';
+  const pmEl=document.getElementById('em-paymethod');
+  if(pmEl) pmEl.value=m.payMethod||'Cash';
+  document.getElementById('em-startdate').value=m.joinDate||'';
+  document.getElementById('em-enddate').value=m.expiryDate||'';
+ 
+  document.getElementById('modal-editMember').classList.add('open');
+}
+ 
+function saveEditMember(){
+  const id=document.getElementById('em-id').value;
+  const name=document.getElementById('em-name').value.trim();
+  const phone=document.getElementById('em-phone').value.trim();
+ 
+  if(!name){showToast('Naam zaroori hai!','⚠️');return;}
+  if(!phone){showToast('Phone number zaroori hai!','⚠️');return;}
+ 
+  const startDate=document.getElementById('em-startdate').value;
+  const endDate=document.getElementById('em-enddate').value;
+  if(startDate&&endDate&&new Date(endDate)<=new Date(startDate)){
+    showToast('End date, start date ke baad honi chahiye!','⚠️');return;
+  }
+ 
+  const members=DB.get('members')||[];
+  const m=members.find(x=>x.id===id);
+  if(!m){showToast('Member nahi mila!','⚠️');return;}
+ 
+  // Update all fields
+  m.name       = name;
+  m.phone      = phone;
+  m.age        = parseInt(document.getElementById('em-age').value)||m.age||0;
+  m.gender     = document.getElementById('em-gender').value;
+  m.goal       = document.getElementById('em-goal').value;
+  m.weight     = parseFloat(document.getElementById('em-weight').value)||m.weight||0;
+  m.height     = parseFloat(document.getElementById('em-height').value)||m.height||0;
+  m.trainer    = document.getElementById('em-trainer').value;
+  m.notes      = document.getElementById('em-notes').value.trim();
+  const newFee = parseInt(document.getElementById('em-fee').value);
+  if(!isNaN(newFee)&&newFee>=0) m.fee=newFee;
+  m.payMethod  = document.getElementById('em-paymethod').value;
+  if(startDate) m.joinDate=startDate;
+  if(endDate)   m.expiryDate=endDate;
+ 
+  DB.set('members',members);
+  closeModal('editMember');
+  renderMembersTable();
+  renderDashboard();
+  updateBadges();
+  showToast(name+' ka data update ho gaya! ✅','✅');
+}
+function openReviewModal(id){
+  const members = DB.get('members') || [];
+  const m = members.find(x => x.id === id);
+  if(!m){ showToast('Member nahi mila!', '⚠️'); return; }
+ 
+  // Fill hidden field
+  document.getElementById('rr-memberId').value = id;
+ 
+  // Member banner
+  const av = document.getElementById('rr-av');
+  av.style.background = m.color || '#88CC00';
+  av.textContent = (m.name || 'M').split(' ').map(x=>x[0]).join('').substring(0,2).toUpperCase();
+  document.getElementById('rr-name').textContent = m.name + ' · ' + m.id;
+  document.getElementById('rr-phone').textContent = m.phone;
+ 
+  // Reset form
+  document.getElementById('rr-text').value = '';
+  document.getElementById('rr-category').value = 'Overall Experience';
+  document.getElementById('rr-source').value = 'admin';
+  selectRRRating(5); // default 5 stars
+ 
+  // Live preview on text change
+  const txtEl = document.getElementById('rr-text');
+  if(txtEl){
+    txtEl.oninput = updateRRPreview;
+  }
+ 
+  document.getElementById('modal-reviewRequest').classList.add('open');
+}
+ 
+function selectRRRating(n){
+  document.getElementById('rr-rating').value = n;
+ 
+  // Reset all buttons
+  for(let i=1; i<=5; i++){
+    const btn = document.getElementById('rrb-'+i);
+    if(!btn) continue;
+    btn.style.fontWeight = '600';
+    btn.style.transform = 'scale(1)';
+    btn.style.boxShadow = 'none';
+  }
+ 
+  // Highlight selected
+  const sel = document.getElementById('rrb-'+n);
+  if(sel){
+    sel.style.fontWeight = '800';
+    sel.style.transform = 'scale(1.04)';
+    sel.style.boxShadow = '0 4px 12px rgba(136,204,0,.25)';
+  }
+ 
+  updateRRPreview();
+}
+ 
+function updateRRPreview(){
+  const memberId = document.getElementById('rr-memberId').value;
+  const members = DB.get('members') || [];
+  const m = members.find(x => x.id === memberId);
+  if(!m) return;
+ 
+  const rating = document.getElementById('rr-rating').value;
+  const stars = '⭐'.repeat(parseInt(rating));
+  const gymName = DB.get('gymName') || 'Fat To Fit Gym';
+  const customText = (document.getElementById('rr-text').value || '').trim();
+ 
+  const msg =
+    `Assalamualaikum ${m.name}! 👋\n\n` +
+    `${gymName} management ki taraf se shukriya 🙏\n\n` +
+    `Aapki membership ke baare mein aapka feedback hamein bahut important hai.\n` +
+    `Kripya apna experience share karein:\n\n` +
+    `${stars} — Aap hamein kitne stars dete hain?\n\n` +
+    (customText ? `💬 "${customText}"\n\n` : '') +
+    `Aapka jawab hamare liye motivation hai 💪\nShukria!\nCoach Bilal — KAMOKA FITNESS`;
+ 
+  const prev = document.getElementById('rr-waPreview');
+  if(prev) prev.textContent = msg;
+}
+ 
+function sendReviewRequestWA(){
+  const memberId = document.getElementById('rr-memberId').value;
+  const members = DB.get('members') || [];
+  const m = members.find(x => x.id === memberId);
+  if(!m){ showToast('Member nahi mila!', '⚠️'); return; }
+ 
+  const rating = document.getElementById('rr-rating').value;
+  const stars = '⭐'.repeat(parseInt(rating));
+  const gymName = DB.get('gymName') || 'Fat To Fit Gym';
+  const customText = (document.getElementById('rr-text').value || '').trim();
+ 
+  const msg =
+    `Assalamualaikum ${m.name}! 👋\n\n` +
+    `${gymName} management ki taraf se shukriya 🙏\n\n` +
+    `Aapki membership ke baare mein aapka feedback hamein bahut important hai.\n` +
+    `Kripya apna experience share karein:\n\n` +
+    `${stars} — Aap hamein kitne stars dete hain?\n\n` +
+    (customText ? `💬 "${customText}"\n\n` : '') +
+    `Aapka jawab hamare liye motivation hai 💪\nShukria!\nCoach Bilal — KAMOKA FITNESS`;
+ 
+  const phone = m.phone.replace(/\D/g, '');
+  window.open(`https://wa.me/${phone}?text=${encodeURIComponent(msg)}`, '_blank');
+  showToast(m.name + ' ko WhatsApp review request bheja! 📲', '📲');
+}
+ 
+function saveReviewDirectly(){
+  const memberId = document.getElementById('rr-memberId').value;
+  const text = (document.getElementById('rr-text').value || '').trim();
+  const rating = parseInt(document.getElementById('rr-rating').value) || 5;
+  const category = document.getElementById('rr-category').value;
+  const source = document.getElementById('rr-source').value;
+ 
+  if(!text){ showToast('Review text likhein!', '⚠️'); return; }
+ 
+  const members = DB.get('members') || [];
+  const m = members.find(x => x.id === memberId);
+  if(!m){ showToast('Member nahi mila!', '⚠️'); return; }
+ 
+  const reviews = DB.get('reviews') || [];
+  reviews.push({
+    id: 'REV' + Date.now(),
+    memberId,
+    memberName: m.name,
+    memberColor: m.color || '#88CC00',
+    rating,
+    category,
+    text,
+    source,
+    date: new Date().toISOString().split('T')[0]
+  });
+  DB.set('reviews', reviews);
+ 
+  closeModal('reviewRequest');
+ 
+  // Refresh Reviews page if open
+  if(typeof checkUrgentAlerts === 'function') checkUrgentAlerts();
+ 
+  showToast(m.name + ' ki review save ho gayi! ⭐', '⭐');
+}
+
+/* GLOBAL EXPOSE */
+Object.assign(window,{
+  doLogin,doLogout,saveCredentials,
+  showPage,openModal,closeModal,closePanel,closeQR,printQR,closeConfirm,
+  toggleSidebar,closeSidebar,
+  renderMembersTable,openMemberPanel,showQR,
+  addMember,renewMember,openRenewModal,confirmRenewMember,setRenewDuration,updateRenewPreview,openRenewHistory,confirmDelete,openEditMember, saveEditMember,openReviewModal, selectRRRating, updateRRPreview,sendReviewRequestWA, saveReviewDirectly,
+  pauseMembership,resumeMembership,
+  filterWaMemberSearch,showWaDropdown,selectWaMember,clearWaMemberSearch,
+  simulateScan,manualCheckin,
+  filterExpiry,sendBulkWA,renderExpiryPage,
+  addTrainer,deleteTrainer,openEditTrainer,saveEditTrainer,updateSchedule,
+  addPlan,deletePlan,openEditPlan,saveEditPlan,
+  addEquip,deleteEquip,openEditEquip,saveEditEquip,
+  addPayment,deletePayment,populatePaymentModal,
+  addExpense,deleteExpense,openEditExpense,saveEditExpense,renderExpenses,
+  switchDietTab,switchWorkoutTab,
+  openDietMeta,saveDietMeta,openAddMeal,saveAddMeal,openEditMeal,saveEditMeal,deleteMeal,
+  openWrktMeta,saveWrktMeta,openAddDay,saveAddDay,openEditDay,saveEditDay,deleteDay,
+  applyQuickDate,renderReports,exportReport,exportMembersCSV,
+  calcRefund,processRefund,renderRefundsPage,
+  renderFeedbackPage,selectStar,submitReview,sendWeeklyCheckin,sendBulkCheckin,filterReviews,deleteReview,
+  saveSettings,saveTemplates,
+  updateFeePreview,
+});
+</script>
+</body>
+</html>
